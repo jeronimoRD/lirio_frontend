@@ -563,7 +563,20 @@ export default function PostDetail() {
 
           {/* Autor */}
           <View className="mt-6 flex-row items-center px-6">
-            <View className="h-11 w-11 items-center justify-center rounded-full border border-beige bg-white p-1">
+            <Pressable
+              disabled={!author?.id}
+              onPress={() => {
+                if (!author?.id) return;
+
+                router.push({
+                  pathname: '/user/[id]',
+                  params: {
+                    id: author.id,
+                  },
+                });
+              }}
+              className="h-11 w-11 items-center justify-center rounded-full border border-beige bg-white p-1 active:opacity-70"
+            >
               {author ? (
                 <Avatar
                   name={author.name}
@@ -578,16 +591,28 @@ export default function PostDetail() {
                   </Text>
                 </View>
               )}
-            </View>
+            </Pressable>
+            <Pressable
+              disabled={!author?.id}
+              onPress={() => {
+                if (!author?.id) return;
 
-            <View className="ml-3 min-w-0 flex-1">
+                router.push({
+                  pathname: '/user/[id]',
+                  params: {
+                    id: author.id,
+                  },
+                });
+              }}
+              className="ml-3 min-w-0 flex-1 active:opacity-70"
+            >
               <Text
                 numberOfLines={1}
                 className="text-[13px] font-semibold text-ink"
               >
                 {author?.name ?? 'Usuario'}
               </Text>
-            </View>
+            </Pressable>
 
             {canFollow && <FollowButton userId={post.userId} />}
 

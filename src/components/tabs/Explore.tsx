@@ -22,6 +22,7 @@ import type { Outfit, Post, User } from '../../types';
 import { cardShadowLg, colors } from '../../constants/theme';
 import { useExplore } from '../../hooks/tabs/useExplore';
 import { useTabBarClearance } from '../LiquidGlass/TabBarClearance';
+import { useRouter } from 'expo-router';
 
 const BURGUNDY = '#A81245';
 
@@ -61,7 +62,7 @@ export default function Explore() {
 
   const clearance = useTabBarClearance();
   const insets = useSafeAreaInsets();
-
+  const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
 
   // Las 3 tarjetas de sugerencias deben caber a lo ancho: se descuentan el
@@ -314,19 +315,28 @@ export default function Explore() {
 
                       <Sparkles size={18} color={colors.accent} />
                     </View>
-
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
                       contentContainerClassName="gap-3 px-4 pb-1"
                     >
                       {suggestions.map((user) => (
-                        <SuggestionCard
+                        <Pressable
                           key={user.id}
-                          user={user}
-                          outfitCount={outfitCountByUser.get(user.id) ?? 0}
-                          width={suggestionCardWidth}
-                        />
+                          onPress={() => {
+                            router.push({
+                              pathname: '/user/[id]',
+                              params: { id: user.id },
+                            });
+                          }}
+                          className="active:opacity-70"
+                        >
+                          <SuggestionCard
+                            user={user}
+                            outfitCount={outfitCountByUser.get(user.id) ?? 0}
+                            width={suggestionCardWidth}
+                          />
+                        </Pressable>
                       ))}
                     </ScrollView>
                   </View>
@@ -529,32 +539,58 @@ function SuggestionCard({
   );
 }
 
-function UserRow({ user, outfitCount }: { user: User; outfitCount: number }) {
+function UserRow({
+  user,
+  outfitCount,
+}: {
+  user: User;
+  outfitCount: number;
+}) {
+  const router = useRouter();
+
   return (
-    <View
-      className="mx-4 mb-3 flex-row items-center gap-3.5 rounded-card border border-[#F0EBE5] bg-white p-4"
-      style={cardShadowLg}>
+    <Pressable
+      onPress={() =>
+        router.push({
+          pathname: '/user/[id]',
+          params: { id: user.id },
+        })
+      }
+      accessibilityRole="button"
+      accessibilityLabel={`Ver perfil de ${user.name}`}
+      className="mx-4 mb-3 flex-row items-center gap-3.5 rounded-card border border-[#F0EBE5] bg-white p-4 active:opacity-70"
+      style={cardShadowLg}
+    >
       <AvatarRing user={user} size={48} />
 
       <View className="flex-1 gap-[3px]">
-        <Text numberOfLines={1} className="font-['Lora-Italic'] text-base text-ink">
+        <Text
+          numberOfLines={1}
+          className="font-['Lora-Italic'] text-base text-ink"
+        >
           {user.name}
         </Text>
 
         {!!user.bio && (
-          <Text numberOfLines={1} className="text-xs text-ink-secondary">
+          <Text
+            numberOfLines={1}
+            className="text-xs text-ink-secondary"
+          >
             {user.bio}
           </Text>
         )}
       </View>
 
       <View className="items-center rounded-2xl bg-icon-well px-3 py-2">
-        <Text className="text-sm font-bold text-brand">{outfitCount}</Text>
+        <Text className="text-sm font-bold text-brand">
+          {outfitCount}
+        </Text>
+
         <Text className="text-[9px] font-semibold uppercase tracking-wide text-ink-secondary">
           {outfitCount === 1 ? 'outfit' : 'outfits'}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
