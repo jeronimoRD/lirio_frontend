@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import Animated, {
+  FadeIn,
   FadeInDown,
   FadeOutDown,
   useAnimatedStyle,
@@ -62,6 +63,23 @@ const imageShadow = {
   shadowOpacity: 0.12,
   elevation: 5,
 };
+
+/** Luminancia relativa W3C: 0 es negro y 1 es blanco. */
+function luminanceOf(hex: string): number {
+  const channels = [1, 3, 5].map((offset) => {
+    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.03928
+      ? value / 12.92
+      : ((value + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+/** Decide si el texto encima de un color debe ser oscuro. */
+function isLight(hex: string): boolean {
+  return luminanceOf(hex) > 0.5;
+}
 
 function Ornament() {
   return (
@@ -351,6 +369,8 @@ export default function PostDetail() {
   }
 
   const hasDescription = !!post.description?.trim();
+  const palette = post.colorPalette;
+  const heroIsLight = isLight(palette[0]);
   const garmentLabel = post.garmentTypeId
     ? labelOf(post.garmentTypeId)
     : '';
@@ -382,8 +402,19 @@ export default function PostDetail() {
           <View className="px-4">
             <View
               className="overflow-hidden rounded-hero bg-muted-surface"
-              style={imageShadow}
-            >
+              style={imageShadow}>
+              <Animated.View
+                pointerEvents="none"
+                entering={FadeIn.duration(650)}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: palette[0],
+                }}
+              />
               <Pressable
                 onPress={handleDoubleTap}
                 accessibilityRole="image"
@@ -442,6 +473,23 @@ export default function PostDetail() {
                 strokeWidth={saved ? 2.5 : 1.8}
               />
             </GlassIconButton>
+
+            <View
+              className="absolute bottom-4 left-7 rounded-full border px-3 py-1.5"
+              style={{
+                borderColor: heroIsLight
+                  ? 'rgba(255, 255, 255, 0.6)'
+                  : 'rgba(41, 39, 36, 0.25)',
+                backgroundColor: heroIsLight
+                  ? 'rgba(252, 250, 248, 0.88)'
+                  : 'rgba(41, 39, 36, 0.55)',
+              }}>
+              <Text
+                className="text-[9px] font-semibold uppercase tracking-[0.18em]"
+                style={{ color: heroIsLight ? '#292724' : '#FFFFFF' }}>
+                The look
+              </Text>
+            </View>
           </View>
 
           {/* Título */}
@@ -829,7 +877,63 @@ export default function PostDetail() {
             </View>
           </View>
 
-          {/* Cierre */}
+          {/* Paleta editorial */}
+          <View className="mt-9 px-6">
+            <View className="flex-row items-center gap-3">
+              <View className="gap-1">
+                <Text className="text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-secondary">
+                  Detalles de estilo
+                </Text>
+                <Text className="font-['Lora-Italic'] text-[21px] text-ink">
+                  Colores del look
+                </Text>
+              </View>
+              <View className="h-px flex-1 bg-line" />
+            </View>
+
+            <View
+              accessible
+              accessibilityLabel={`Paleta de colores del look: ${palette.join(', ')}`}
+              className="mt-5 flex-row items-center gap-4">
+              {palette.map((color, index) => (
+                <View key={`${color}-${index}`} className="items-center gap-2">
+                  <View
+                    className="h-[46px] w-[46px] rounded-full border-[3px] border-white"
+                    style={[
+                      { backgroundColor: color },
+                      {
+                        shadowColor: '#292724',
+                        shadowOffset: { width: 0, height: 3 },
+                        shadowOpacity: 0.12,
+                        shadowRadius: 6,
+                        elevation: 2,
+                      },
+                    ]}
+                  />
+                  <View
+                    className={`h-1 w-1 rounded-full ${
+                      index === 1 ? 'bg-brand' : 'bg-beige'
+                    }`}
+                  />
+                </View>
+              ))}
+              <View className="ml-1 flex-1">
+                <Text className="text-[12px] leading-5 text-ink-secondary">
+                  Los tres tonos dominantes de esta publicación.
+                </Text>
+              </View>
+            </View>
+            {post.garmentTypeId && (
+              <View className="gap-1 pt-2">
+                <Text className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+                  Tipo de prenda
+                </Text>
+                <Text className="text-sm font-semibold text-ink">
+                  {labelOf(post.garmentTypeId)}
+                </Text>
+              </View>
+            )}
+          </View>
 
           <View className="mx-6 mt-10 items-center">
             <Ornament />

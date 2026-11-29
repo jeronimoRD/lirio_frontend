@@ -14,6 +14,7 @@ interface PostResponse {
   liked_by?: string[];
   saved_by?: string[];
   garment_type_id?: string;
+  color_palette?: string[];
 }
 interface CommentResponse {
   _id: string;
@@ -37,6 +38,23 @@ export interface PostComment {
   updatedAt?: string;
 }
 
+/** Paleta neutra de la marca cuando el post no trae colores extraídos. */
+const FALLBACK_PALETTE: [string, string, string] = [
+  '#A09B95',
+  '#DCC7A8',
+  '#FCFAF8',
+];
+
+function toPalette(values?: string[]): [string, string, string] {
+  const clean = (values ?? []).filter((value) => !!value);
+
+  return [
+    clean[0] ?? FALLBACK_PALETTE[0],
+    clean[1] ?? FALLBACK_PALETTE[1],
+    clean[2] ?? FALLBACK_PALETTE[2],
+  ];
+}
+
 function toPost(data: PostResponse): Post {
   const likedBy = data.liked_by ?? [];
   const savedBy = data.saved_by ?? [];
@@ -52,6 +70,7 @@ function toPost(data: PostResponse): Post {
     likedBy: likedBy,
     savedBy: savedBy,
     garmentTypeId: data.garment_type_id,
+    colorPalette: toPalette(data.color_palette),
   };
 }
 

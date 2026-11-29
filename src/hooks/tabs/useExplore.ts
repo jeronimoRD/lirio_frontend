@@ -48,7 +48,7 @@ export function useExplore() {
                 getPosts(),
                 getPublicOutfits(),
                 getCategories(),
-                suggestUsers(10),
+                suggestUsers(3),
             ]);
 
         // Llegó una carga más nueva mientras esta estaba en vuelo: se descarta

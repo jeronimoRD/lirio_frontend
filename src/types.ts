@@ -62,6 +62,8 @@ export interface Post {
   savedBy?: string[];
   /** ID del tipo de prenda del post */
   garmentTypeId?: string;
+  /** Los 3 colores dominantes de la imagen, en orden de prominencia. */
+  colorPalette: [string, string, string];
 }
 
 /** Pieza de un outfit: un post elegido para un tipo de prenda. */

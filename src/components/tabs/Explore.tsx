@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Search, X, SlidersHorizontal, Check, ArrowUpRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -61,6 +62,15 @@ export default function Explore() {
   const clearance = useTabBarClearance();
   const insets = useSafeAreaInsets();
 
+  const { width: screenWidth } = useWindowDimensions();
+
+  // Las 3 tarjetas de sugerencias deben caber a lo ancho: se descuentan el
+  // padding lateral del carrusel (16px por lado) y los dos separadores (12px).
+  // El mínimo evita que el avatar (72px) se desborde en pantallas muy angostas.
+  const suggestionCardWidth = Math.max(96, Math.floor((screenWidth - 56) / 3));
+
+  // El spinner nace por debajo del notch/cámara frontal, a la misma altura
+  // que en Home (justo bajo el ScreenHeader).
   const progressOffset = insets.top + 90;
 
   const [drawerVisible, setDrawerVisible] = useState(false);
@@ -287,12 +297,51 @@ export default function Explore() {
               </View>
             )}
 
-            {/* Sin búsqueda activa: cuentas sugeridas */}
-            {ready && !searchActive && suggestions.length > 0 && (
-              <View className="mt-6">
-                <Text className="mb-3 px-4 font-['Lora-Italic'] text-[19px] text-ink">
-                  Cuentas para ti
-                </Text>
+            {/* Explorar sin búsqueda activa */}
+            {ready && !searchActive && (
+              <View className="mt-6 gap-7">
+                {suggestions.length > 0 && (
+                  <View>
+                    <View className="mb-3 flex-row items-center justify-between px-4">
+                      <View>
+                        <Text className="text-[10px] font-bold uppercase tracking-[2px] text-brand">
+                          DESCUBRIR
+                        </Text>
+                        <Text className="mt-1 font-['Lora-Italic'] text-xl text-ink">
+                          Cuentas para ti
+                        </Text>
+                      </View>
+
+                      <Sparkles size={18} color={COLORS.champagne} />
+                    </View>
+
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerClassName="gap-3 px-4 pb-1"
+                    >
+                      {suggestions.map((user) => (
+                        <SuggestionCard
+                          key={user.id}
+                          user={user}
+                          outfitCount={outfitCountByUser.get(user.id) ?? 0}
+                          width={suggestionCardWidth}
+                        />
+                      ))}
+                    </ScrollView>
+                  </View>
+                )}
+
+                <View>
+                  <View className="mb-3 flex-row items-center justify-between px-4">
+                    <View>
+                      <Text className="text-[10px] font-bold uppercase tracking-[2px] text-brand">
+                        EL EDITORIAL DE HIBIRIO
+                      </Text>
+                      <Text className="mt-1 font-['Lora-Italic'] text-xl text-ink">
+                        Inspírate
+                      </Text>
+                    </View>
 
                 <ScrollView
                   horizontal
@@ -461,19 +510,42 @@ function AvatarRing({ user, size = 64 }: { user: User; size?: number }) {
   );
 }
 
-function SuggestionCard({ user, outfitCount }: { user: User; outfitCount: number }) {
+function SuggestionCard({
+  user,
+  outfitCount,
+  width,
+}: {
+  user: User;
+  outfitCount: number;
+  width: number;
+}) {
   return (
     <View
-      className="w-[150px] items-center gap-3 rounded-[22px] border border-[#F0EBE5] bg-white px-4 pb-4 pt-5"
-      style={cardShadowLg}>
+      className="items-center gap-2.5 rounded-[22px] border border-[#F0EBE5] bg-white px-3 pb-3.5 pt-4"
+      style={[{ width }, cardShadowLg]}
+    >
       <AvatarRing user={user} />
 
-      <Text numberOfLines={1} className="w-full text-center font-['Lora-Italic'] text-base text-ink">
-        {user.name}
-      </Text>
+      <View className="w-full items-center gap-1">
+        <Text
+          numberOfLines={1}
+          className="w-full text-center font-['Lora-Italic'] text-sm text-ink"
+        >
+          {user.name}
+        </Text>
 
-      <View className="rounded-full bg-icon-well px-3 py-1.5">
-        <Text className="text-[11px] font-semibold text-ink-secondary">
+        {!!user.bio && (
+          <Text
+            numberOfLines={1}
+            className="w-full text-center text-[11px] text-ink-muted"
+          >
+            {user.bio}
+          </Text>
+        )}
+      </View>
+
+      <View className="rounded-full bg-icon-well px-2 py-1">
+        <Text className="text-[10px] font-semibold text-ink-secondary">
           {outfitCount} {outfitCount === 1 ? 'outfit' : 'outfits'}
         </Text>
       </View>
