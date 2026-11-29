@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -23,6 +24,7 @@ export function usePostDetail() {
   const [likesCount, setLikesCount] = useState(cached?.likesCount ?? 0);
   const [reportVisible, setReportVisible] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
+
   useEffect(() => {
     getCategories()
       .then(setCategories)
@@ -40,15 +42,21 @@ export function usePostDetail() {
       try {
         const data = await getPost(id);
         setPost(data);
+
         const initialLiked =
           data.isLikedByMe ?? (data.likedBy && me ? data.likedBy.includes(me.id) : false);
+
         const initialCount = data.likesCount ?? 0;
+
         setLikesCount(initialCount);
         setLiked(initialLiked);
-        setState(id, { liked: initialLiked, likesCount: initialCount });
+        setState(id, {
+          liked: initialLiked,
+          likesCount: initialCount,
+        });
 
-        // El autor se busca aparte: si falla (usuario borrado, etc.) el
-        // post igual se muestra, solo sin el nombre de quien lo publicó.
+        // El autor se busca aparte: si falla, la publicación
+        // igual se muestra sin el nombre de quien la publicó.
         try {
           const user = await getUserById(data.userId);
           setAuthor(user);
@@ -65,26 +73,51 @@ export function usePostDetail() {
     loadPost();
   }, [id, me?.id]);
 
-  const goBack = () => router.back();
+  // Regresar a la pantalla anterior.
+  // Si no existe historial, volver a la pantalla principal.
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
 
   const toggleLike = async () => {
     if (!id || !me) return;
+
     const prevLiked = liked;
     const prevCount = likesCount;
+
     const nextLiked = !liked;
     const nextCount = liked ? likesCount - 1 : likesCount + 1;
+
     setLiked(nextLiked);
     setLikesCount(nextCount);
-    setState(id, { liked: nextLiked, likesCount: nextCount });
+
+    setState(id, {
+      liked: nextLiked,
+      likesCount: nextCount,
+    });
+
     try {
       const res = await toggleLikeApi(id);
+
       setLiked(res.liked);
       setLikesCount(res.likesCount);
-      setState(id, { liked: res.liked, likesCount: res.likesCount });
-    } catch (e) {
+
+      setState(id, {
+        liked: res.liked,
+        likesCount: res.likesCount,
+      });
+    } catch (error) {
       setLiked(prevLiked);
       setLikesCount(prevCount);
-      setState(id, { liked: prevLiked, likesCount: prevCount });
+
+      setState(id, {
+        liked: prevLiked,
+        likesCount: prevCount,
+      });
     }
   };
 
@@ -97,10 +130,13 @@ export function usePostDetail() {
     liked,
     likesCount,
     toggleLike,
+
     // Solo se puede reportar una publicación ajena.
     canReport: !!post && post.userId !== me?.id,
+
     // Solo se puede seguir al autor de una publicación ajena y con sesión iniciada.
     canFollow: !!post && !!me && post.userId !== me.id,
+
     reportVisible,
     openReport: () => setReportVisible(true),
     closeReport: () => setReportVisible(false),
