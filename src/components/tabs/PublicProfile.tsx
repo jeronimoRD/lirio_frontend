@@ -20,6 +20,7 @@ import {
 import Avatar from '../Avatar';
 import FeedCard from '../FeedCard';
 
+import { UserPlus, UserCheck } from 'lucide-react-native';
 import { useGarmentTypes } from '../../garment-types/context';
 import { usePublicProfile } from '../../hooks/tabs/usePublicProfile';
 import { cardShadowLg } from '../../constants/theme';
@@ -41,14 +42,19 @@ export default function PublicProfile({
 }) {
   const router = useRouter();
 
-  const {
-    profile,
-    posts,
-    outfits,
-    loading,
-    error,
-    reload,
-  } = usePublicProfile(userId);
+const {
+  profile,
+  posts,
+  outfits,
+  loading,
+  error,
+  reload,
+  following,
+  followersCount,
+  followLoading,
+  followError,
+  toggleFollow,
+} = usePublicProfile(userId);
 
   const { types } = useGarmentTypes();
 
@@ -199,7 +205,44 @@ export default function PublicProfile({
                 {profile.bio}
               </Text>
             )}
+            <Pressable
+                onPress={toggleFollow}
+                disabled={followLoading}
+                className={`mt-4 min-h-[44px] w-[180px] flex-row items-center justify-center gap-2 rounded-full border ${
+                    following
+                    ? 'border-brand bg-white'
+                    : 'border-brand bg-brand'
+                } ${followLoading ? 'opacity-60' : 'active:opacity-70'}`}
+                >
+                {followLoading ? (
+                    <ActivityIndicator
+                    size="small"
+                    color={following ? '#A81245' : '#FFFFFF'}
+                    />
+                ) : (
+                    <>
+                    {following ? (
+                        <UserCheck size={17} color="#A81245" />
+                    ) : (
+                        <UserPlus size={17} color="#FFFFFF" />
+                    )}
 
+                    <Text
+                        className={`text-[13px] font-semibold ${
+                        following ? 'text-brand' : 'text-white'
+                        }`}
+                    >
+                        {following ? 'Dejar de seguir' : 'Seguir'}
+                    </Text>
+                    </>
+                )}
+                </Pressable>
+
+                {!!followError && (
+                <Text className="mt-2 text-center text-xs text-red-600">
+                    {followError}
+                </Text>
+                )}
             {/* Cifras */}
             <View
               className="mt-5 w-full max-w-[390px] flex-row rounded-card border border-line bg-white py-4"
@@ -212,7 +255,13 @@ export default function PublicProfile({
 
               <Stat
                 value={outfits.length}
-                label="Outfits públicos"
+                label="Outfits"
+                divided
+              />
+
+              <Stat
+                label="Seguidores"
+                value={followersCount}
                 divided
               />
             </View>
