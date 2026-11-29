@@ -52,6 +52,7 @@ import { useGarmentTypes } from '../../garment-types/context';
 import { useSession } from '../../session/context';
 import { usePostComments } from '../../hooks/upload/usePostComments';
 import { useKeyboardScroll } from '@/hooks/general/useKeyboardInset';
+import { router, useRouter } from 'expo-router';
 
 const SWATCH_COLORS = ['#DCC7A8', '#A81245', '#3D6B52'];
 
@@ -877,18 +878,40 @@ export default function PostDetail() {
                       ) : (
                         <>
                           <View className="flex-row items-start gap-3">
-                            <Avatar
-                              name={comment.userName ?? 'Usuario'}
-                              uri={comment.avatarUrl}
-                              size={30}
-                              backgroundColor={colors.primary}
-                            />
+                            <Pressable
+                              disabled={isMyComment || !comment.userId}
+                              onPress={() =>
+                                router.push({
+                                  pathname: '/user/[id]',
+                                  params: { id: comment.userId },
+                                })
+                              }
+                              className="active:opacity-70"
+                            >
+                              <Avatar
+                                name={comment.userName ?? 'Usuario'}
+                                uri={comment.avatarUrl}
+                                size={30}
+                                backgroundColor={colors.primary}
+                              />
+                            </Pressable>
 
                             <View className="min-w-0 flex-1 pr-5">
-                              <Text className="mb-1 text-[13px] font-semibold text-ink">
-                                {comment.userName ?? 'Usuario'}
-                                {isMyComment ? ' · Tú' : ''}
-                              </Text>
+                              <Pressable
+                                disabled={isMyComment || !comment.userId}
+                                onPress={() =>
+                                  router.push({
+                                    pathname: '/user/[id]',
+                                    params: { id: comment.userId },
+                                  })
+                                }
+                                className="active:opacity-70"
+                              >
+                                <Text className="mb-1 text-[13px] font-semibold text-ink">
+                                  {comment.userName ?? 'Usuario'}
+                                  {isMyComment ? ' · Tú' : ''}
+                                </Text>
+                              </Pressable>
 
                               <Text className="text-[13px] leading-6 text-ink-secondary">
                                 {comment.content}
