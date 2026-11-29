@@ -35,15 +35,6 @@ const COLORS = {
   botanical: '#3D6B52',
 };
 
-const SWATCH_COLORS = [
-  COLORS.champagne,
-  COLORS.burgundy,
-  COLORS.text,
-  COLORS.secondary,
-  COLORS.border,
-  '#A09B95',
-];
-
 function EditorialMark() {
   return (
     <View
@@ -150,11 +141,11 @@ export default function Home() {
           />
         }
         contentContainerStyle={{ paddingBottom: clearance }}
-        renderItem={({ item, index }) => (
+        renderItem={({ item }) => (
           <View className="flex-1 pb-5">
             <FeedCard
               post={item}
-              swatchColor={SWATCH_COLORS[index % SWATCH_COLORS.length]}
+              swatchColor={item.colorPalette[0]}
             />
           </View>
         )}

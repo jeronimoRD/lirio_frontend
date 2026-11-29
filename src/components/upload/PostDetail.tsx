@@ -10,6 +10,7 @@ import {
   Modal,
 } from 'react-native';
 import Animated, {
+  FadeIn,
   FadeInDown,
   FadeOutDown,
   useAnimatedStyle,
@@ -35,7 +36,6 @@ import { useSession } from '../../session/context';
 import { usePostComments } from '../../hooks/upload/usePostComments';
 
 
-const SWATCH_COLORS = ['#DCC7A8', '#A81245', '#3D6B52'];
 const DOUBLE_TAP_MS = 300;
 const DEFAULT_RATIO = 4 / 5;
 const MIN_RATIO = 0.66;
@@ -48,6 +48,23 @@ const imageShadow = {
   shadowOpacity: 0.13,
   elevation: 6,
 };
+
+/** Luminancia relativa W3C: 0 es negro y 1 es blanco. */
+function luminanceOf(hex: string): number {
+  const channels = [1, 3, 5].map((offset) => {
+    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.03928
+      ? value / 12.92
+      : ((value + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+/** Decide si el texto encima de un color debe ser oscuro. */
+function isLight(hex: string): boolean {
+  return luminanceOf(hex) > 0.5;
+}
 
 function Ornament() {
   return (
@@ -334,6 +351,8 @@ const handleDeleteComment = async () => {
   }
 
   const hasDescription = !!post.description?.trim();
+  const palette = post.colorPalette;
+  const heroIsLight = isLight(palette[0]);
 
   return (
     <View className="flex-1 bg-screen">
@@ -364,6 +383,18 @@ const handleDeleteComment = async () => {
             <View
               className="overflow-hidden rounded-hero bg-muted-surface"
               style={imageShadow}>
+              <Animated.View
+                pointerEvents="none"
+                entering={FadeIn.duration(650)}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: palette[0],
+                }}
+              />
               <Pressable
                 onPress={handleDoubleTap}
                 accessibilityRole="image"
@@ -413,8 +444,19 @@ const handleDeleteComment = async () => {
               />
             </GlassIconButton>
 
-            <View className="absolute bottom-4 left-7 rounded-full border border-white/60 bg-screen/90 px-3 py-1.5">
-              <Text className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-secondary">
+            <View
+              className="absolute bottom-4 left-7 rounded-full border px-3 py-1.5"
+              style={{
+                borderColor: heroIsLight
+                  ? 'rgba(255, 255, 255, 0.6)'
+                  : 'rgba(41, 39, 36, 0.25)',
+                backgroundColor: heroIsLight
+                  ? 'rgba(252, 250, 248, 0.88)'
+                  : 'rgba(41, 39, 36, 0.55)',
+              }}>
+              <Text
+                className="text-[9px] font-semibold uppercase tracking-[0.18em]"
+                style={{ color: heroIsLight ? '#292724' : '#FFFFFF' }}>
                 The look
               </Text>
             </View>
@@ -718,10 +760,10 @@ const handleDeleteComment = async () => {
 
             <View
               accessible
-              accessibilityLabel="Paleta de colores del look"
+              accessibilityLabel={`Paleta de colores del look: ${palette.join(', ')}`}
               className="mt-5 flex-row items-center gap-4">
-              {SWATCH_COLORS.map((color, index) => (
-                <View key={color} className="items-center gap-2">
+              {palette.map((color, index) => (
+                <View key={`${color}-${index}`} className="items-center gap-2">
                   <View
                     className="h-[46px] w-[46px] rounded-full border-[3px] border-white"
                     style={[
@@ -744,7 +786,7 @@ const handleDeleteComment = async () => {
               ))}
               <View className="ml-1 flex-1">
                 <Text className="text-[12px] leading-5 text-ink-secondary">
-                  Una paleta cálida y natural para completar la inspiración.
+                  Los tres tonos dominantes de esta publicación.
                 </Text>
               </View>
             </View>
