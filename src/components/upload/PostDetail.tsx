@@ -49,8 +49,6 @@ import { useGarmentTypes } from '../../garment-types/context';
 import { useSession } from '../../session/context';
 import { usePostComments } from '../../hooks/upload/usePostComments';
 
-const SWATCH_COLORS = ['#DCC7A8', '#A81245', '#3D6B52'];
-
 const DOUBLE_TAP_MS = 300;
 const DEFAULT_RATIO = 4 / 5;
 const MIN_RATIO = 0.66;
@@ -557,8 +555,8 @@ export default function PostDetail() {
           {(!!garmentLabel || styleNames.length > 0) && (
             <View className="mx-6 mt-6 flex-row flex-wrap gap-2">
               {!!garmentLabel && (
-                <View className="rounded-full border border-beige bg-white px-3 py-2">
-                  <Text className="text-[11px] font-medium text-ink-secondary">
+                <View className="rounded-full bg-brand px-3 py-2">
+                  <Text className="text-[11px] font-medium text-white">
                     {garmentLabel}
                   </Text>
                 </View>
@@ -663,7 +661,7 @@ export default function PostDetail() {
             </View>
 
             <View className="flex-row items-center gap-3 rounded-2xl border border-line bg-white px-4 py-4">
-              {SWATCH_COLORS.map((color, index) => (
+              {palette.map((color, index) => (
                 <View
                   key={`${color}-${index}`}
                   className="flex-1 items-center gap-2"
@@ -875,64 +873,6 @@ export default function PostDetail() {
                 })
               )}
             </View>
-          </View>
-
-          {/* Paleta editorial */}
-          <View className="mt-9 px-6">
-            <View className="flex-row items-center gap-3">
-              <View className="gap-1">
-                <Text className="text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-secondary">
-                  Detalles de estilo
-                </Text>
-                <Text className="font-['Lora-Italic'] text-[21px] text-ink">
-                  Colores del look
-                </Text>
-              </View>
-              <View className="h-px flex-1 bg-line" />
-            </View>
-
-            <View
-              accessible
-              accessibilityLabel={`Paleta de colores del look: ${palette.join(', ')}`}
-              className="mt-5 flex-row items-center gap-4">
-              {palette.map((color, index) => (
-                <View key={`${color}-${index}`} className="items-center gap-2">
-                  <View
-                    className="h-[46px] w-[46px] rounded-full border-[3px] border-white"
-                    style={[
-                      { backgroundColor: color },
-                      {
-                        shadowColor: '#292724',
-                        shadowOffset: { width: 0, height: 3 },
-                        shadowOpacity: 0.12,
-                        shadowRadius: 6,
-                        elevation: 2,
-                      },
-                    ]}
-                  />
-                  <View
-                    className={`h-1 w-1 rounded-full ${
-                      index === 1 ? 'bg-brand' : 'bg-beige'
-                    }`}
-                  />
-                </View>
-              ))}
-              <View className="ml-1 flex-1">
-                <Text className="text-[12px] leading-5 text-ink-secondary">
-                  Los tres tonos dominantes de esta publicación.
-                </Text>
-              </View>
-            </View>
-            {post.garmentTypeId && (
-              <View className="gap-1 pt-2">
-                <Text className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                  Tipo de prenda
-                </Text>
-                <Text className="text-sm font-semibold text-ink">
-                  {labelOf(post.garmentTypeId)}
-                </Text>
-              </View>
-            )}
           </View>
 
           <View className="mx-6 mt-10 items-center">

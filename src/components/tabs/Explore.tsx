@@ -11,7 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Search, X, SlidersHorizontal, Check, ArrowUpRight } from 'lucide-react-native';
+import { Search, X, SlidersHorizontal, Check, ArrowUpRight, Sparkles } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ScreenHeader from '../ScreenHeader';
@@ -299,7 +299,7 @@ export default function Explore() {
 
             {/* Explorar sin búsqueda activa */}
             {ready && !searchActive && (
-              <View className="mt-6 gap-7">
+              <View className="mt-6">
                 {suggestions.length > 0 && (
                   <View>
                     <View className="mb-3 flex-row items-center justify-between px-4">
@@ -312,7 +312,7 @@ export default function Explore() {
                         </Text>
                       </View>
 
-                      <Sparkles size={18} color={COLORS.champagne} />
+                      <Sparkles size={18} color={colors.accent} />
                     </View>
 
                     <ScrollView
@@ -331,30 +331,6 @@ export default function Explore() {
                     </ScrollView>
                   </View>
                 )}
-
-                <View>
-                  <View className="mb-3 flex-row items-center justify-between px-4">
-                    <View>
-                      <Text className="text-[10px] font-bold uppercase tracking-[2px] text-brand">
-                        EL EDITORIAL DE HIBIRIO
-                      </Text>
-                      <Text className="mt-1 font-['Lora-Italic'] text-xl text-ink">
-                        Inspírate
-                      </Text>
-                    </View>
-
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerClassName="gap-3 px-4 pb-1">
-                  {suggestions.map((user) => (
-                    <SuggestionCard
-                      key={user.id}
-                      user={user}
-                      outfitCount={outfitCountByUser.get(user.id) ?? 0}
-                    />
-                  ))}
-                </ScrollView>
               </View>
             )}
 
