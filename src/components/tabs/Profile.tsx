@@ -9,9 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTabBarClearance } from '../LiquidGlass/TabBarClearance';
-import { Bookmark, Shirt, Settings2, LogOut, Sparkles } from 'lucide-react-native';
+import { Bookmark, LogOut, Pencil, Shirt } from 'lucide-react-native';
 
 import ConfirmModal from '../ConfirmModal';
 import FeedCard from '../FeedCard';
@@ -19,6 +17,7 @@ import FollowersModal from '../follow/FollowersModal';
 import GlassBadge from '../LiquidGlass/GlassBadge';
 import Avatar from '../Avatar';
 import ProfileCover from '@/components/LiquidGlass/ProfileCover';
+import { useTabBarClearance } from '../LiquidGlass/TabBarClearance';
 import { useGarmentTypes } from '../../garment-types/context';
 import type { Post } from '../../types';
 import { cardShadowLg } from '../../constants/theme';
@@ -26,20 +25,9 @@ import { cloudinaryImageUrl } from '../../utils/cloudinaryImage';
 import { useProfile } from '../../hooks/tabs/useProfile';
 import { useSaved } from '../../hooks/tabs/useSaved';
 
-const COLORS = {
-  background: '#FCFAF8',
-  burgundy: '#A81245',
-  text: '#292724',
-  secondary: '#6E6B68',
-  muted: '#A09B95',
-  border: '#EAE6E1',
-  champagne: '#DCC7A8',
-  soft: '#F4EEE7',
-  white: '#FFFFFF',
-};
+const BURGUNDY = '#A81245';
 
 export default function Profile({ active = true }: { active?: boolean }) {
-  const insets = useSafeAreaInsets();
   const clearance = useTabBarClearance();
   const router = useRouter();
 
@@ -78,14 +66,17 @@ export default function Profile({ active = true }: { active?: boolean }) {
 
   const currentPosts = isOutfits ? posts : savedPosts;
   const availableTypes = types.filter((type) =>
-    currentPosts.some((post) => post.garmentTypeId === type.id)
+    currentPosts.some((post) => post.garmentTypeId === type.id),
   );
   const activeTypeId =
-    garmentTypeId && availableTypes.some((type) => type.id === garmentTypeId) ? garmentTypeId : null;
+    garmentTypeId && availableTypes.some((type) => type.id === garmentTypeId)
+      ? garmentTypeId
+      : null;
   const filterPosts = (items: Post[]) =>
     activeTypeId ? items.filter((post) => post.garmentTypeId === activeTypeId) : items;
 
-  const showTypeFilter = !error && !showSpinner && !savedLoading && !savedError && availableTypes.length > 0;
+  const showTypeFilter =
+    !error && !showSpinner && !savedLoading && !savedError && availableTypes.length > 0;
 
   const goToPost = (id: string) => {
     router.push({
@@ -104,42 +95,29 @@ export default function Profile({ active = true }: { active?: boolean }) {
         ? []
         : filterPosts(savedPosts);
 
-  const listEmpty = error
-    ? null
-    : isOutfits
-      ? showSpinner
-        ? null
-        : (
-          <EmptyGallery
-            icon="outfits"
-            title="Tu historia empieza aquí"
-            message="Cuando publiques tus primeros outfits, aparecerán en esta colección."
-          />
-        )
-      : savedLoading
-        ? (
-          <View className="items-center py-12">
-            <ActivityIndicator color="#A81245" />
-            <Text className="mt-3 text-xs text-ink-muted">
-              Cargando tus favoritos...
-            </Text>
-          </View>
-        )
-        : savedError
-          ? (
-            <View className="rounded-2xl border border-red-100 bg-red-50 p-5">
-              <Text className="text-center text-sm leading-5 text-red-700">
-                {savedError}
-              </Text>
-            </View>
-          )
-          : (
-            <EmptyGallery
-              icon="saved"
-              title="Guarda lo que te inspira"
-              message="Toca el marcador de tus outfits favoritos y los encontrarás aquí cuando quieras volver a ellos."
-            />
-          );
+  const listEmpty = error ? null : isOutfits ? (
+    showSpinner ? null : (
+      <EmptyGallery
+        icon="outfits"
+        title="Aún no has publicado"
+        message="Tus publicaciones aparecerán aquí."
+      />
+    )
+  ) : savedLoading ? (
+    <View className="items-center py-12">
+      <ActivityIndicator color={BURGUNDY} />
+    </View>
+  ) : savedError ? (
+    <View className="rounded-2xl border border-red-100 bg-red-50 p-5">
+      <Text className="text-center text-sm leading-5 text-red-700">{savedError}</Text>
+    </View>
+  ) : (
+    <EmptyGallery
+      icon="saved"
+      title="Nada guardado todavía"
+      message="Toca el marcador en un outfit para guardarlo."
+    />
+  );
 
   return (
     <>
@@ -155,7 +133,7 @@ export default function Profile({ active = true }: { active?: boolean }) {
         columnWrapperStyle={{ gap: 12, paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: clearance }}
-        renderItem={({ item, index }) =>
+        renderItem={({ item }) =>
           isOutfits ? (
             <View className="flex-1 pb-3">
               <FeedCard
@@ -169,7 +147,6 @@ export default function Profile({ active = true }: { active?: boolean }) {
             <View className="flex-1 pb-3">
               <SavedCard
                 post={item}
-                index={index}
                 garmentTypeLabel={labelOf(item.garmentTypeId)}
                 onPress={() => goToPost(item.id)}
               />
@@ -178,150 +155,62 @@ export default function Profile({ active = true }: { active?: boolean }) {
         }
         ListHeaderComponent={
           <View>
-            {/* Portada editorial */}
-            <View>
-              <ProfileCover
-                bannerUri={user.bannerUrl}
-                bannerColor={user.bannerColor}
-                fallbackUri={posts[0]?.image}
-                onSettings={goToSettings}
-              />
-
-              <View
-                className="absolute left-5 rounded-full border border-white/40 bg-black/20 px-3 py-1.5"
-                style={{ top: insets.top + 8 }}>
-                <Text className="text-[9px] font-bold uppercase tracking-[2px] text-white">
-                  HIBIRIO · MI ESPACIO
-                </Text>
-              </View>
-            </View>
+            <ProfileCover
+              bannerUri={user.bannerUrl}
+              bannerColor={user.bannerColor}
+              fallbackUri={posts[0]?.image}
+              onSettings={goToSettings}
+            />
 
             {/* Identidad */}
             <View className="items-center px-5">
               <View
                 className="-mt-[56px] h-[112px] w-[112px] items-center justify-center rounded-full border-[4px] border-white bg-beige"
-                style={cardShadowLg}
-              >
+                style={cardShadowLg}>
                 <Avatar name={user.name} uri={user.avatarUrl} size={104} />
               </View>
 
-              <View className="mt-3 w-full items-center">
-                <Text className="text-center font-['Lora-Regular'] text-[27px] leading-[35px] text-ink">
-                  {user.name}
+              <Text className="mt-3 text-center font-['Lora-Regular'] text-[27px] leading-[35px] text-ink">
+                {user.name}
+              </Text>
+
+              <Text className="mt-1 text-center text-[11px] text-ink-muted">{user.email}</Text>
+
+              {!!user.bio && (
+                <Text className="mt-3 max-w-[310px] text-center text-[13px] leading-[21px] text-ink-secondary">
+                  {user.bio}
                 </Text>
+              )}
 
-                <Text className="mt-1 text-center text-[11px] text-ink-muted">
-                  {user.email}
-                </Text>
+              <Pressable
+                onPress={goToEditProfile}
+                accessibilityRole="button"
+                className="mt-4 h-[46px] flex-row items-center justify-center gap-2 rounded-full bg-brand px-7"
+                style={cardShadowLg}>
+                <Pencil size={15} color="#FFFFFF" />
+                <Text className="text-[13px] font-semibold text-white">Editar perfil</Text>
+              </Pressable>
 
-                {!!user.bio && (
-                  <Text className="mt-3 max-w-[310px] text-center text-[13px] leading-[21px] text-ink-secondary">
-                    {user.bio}
-                  </Text>
-                )}
-              </View>
-
-              {/* Acciones principales */}
-              <View className="mt-4 w-full max-w-[390px] flex-row justify-center gap-3">
-                <Pressable
-                  onPress={goToEditProfile}
-                  accessibilityRole="button"
-                  className="h-[49px] flex-row items-center justify-center gap-2 rounded-full bg-brand px-7"
-                  style={cardShadowLg}
-                >
-                  <Settings2 size={16} color="#FFFFFF" />
-                  <Text className="text-[13px] font-semibold text-white">
-                    Editar perfil
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Estadística */}
+              {/* Cifras */}
               <View
-                className="mt-5 w-full max-w-[390px] rounded-[22px] border border-line bg-white px-5 py-4"
-                style={cardShadowLg}
-              >
-                <View className="flex-row items-center">
-                  <View className="h-11 w-11 items-center justify-center rounded-full bg-icon-well">
-                    <Shirt size={20} color={COLORS.burgundy} />
-                  </View>
-
-                  <View className="ml-3 flex-1">
-                    <Text className="font-['Lora-Italic'] text-base text-ink">
-                      Tu colección
-                    </Text>
-                    <Text className="mt-0.5 text-[11px] text-ink-muted">
-                      Lo que compartes y lo que armas en tu ropero
-                    </Text>
-                  </View>
-                </View>
-
-                <View className="mt-4 flex-row border-t border-line pt-4">
-                  <View className="flex-1">
-                    <Text className="text-[23px] font-semibold text-brand">
-                      {posts.length}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="text-[9px] font-bold uppercase tracking-[1.5px] text-ink-secondary"
-                    >
-                      Publicaciones
-                    </Text>
-                  </View>
-
-                  <View className="flex-1 border-l border-line pl-4">
-                    <Text className="text-[23px] font-semibold text-brand">
-                      {outfitCount}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="text-[9px] font-bold uppercase tracking-[1.5px] text-ink-secondary"
-                    >
-                      Outfits
-                    </Text>
-                  </View>
-
-                  {/* Al tocar se abre la lista de seguidores */}
-                  <Pressable
-                    onPress={openFollowers}
-                    accessibilityRole="button"
-                    accessibilityLabel="Ver seguidores"
-                    className="flex-1 border-l border-line pl-4 active:opacity-70"
-                  >
-                    <Text className="text-[23px] font-semibold text-brand">
-                      {followersCount}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="text-[9px] font-bold uppercase tracking-[1.5px] text-ink-secondary"
-                    >
-                      Seguidores
-                    </Text>
-                  </Pressable>
-                </View>
+                className="mt-5 w-full max-w-[390px] flex-row rounded-card border border-line bg-white py-4"
+                style={cardShadowLg}>
+                <Stat value={posts.length} label="Publicaciones" />
+                <Stat value={outfitCount} label="Outfits" divided />
+                <Stat
+                  value={followersCount}
+                  label="Seguidores"
+                  divided
+                  onPress={openFollowers}
+                />
               </View>
             </View>
 
-            {/* Separador editorial */}
-            <View className="mx-5 mb-5 mt-8 flex-row items-center gap-3">
-              <View className="h-px flex-1 bg-line" />
-              <Sparkles size={15} color={COLORS.champagne} />
-              <View className="h-px flex-1 bg-line" />
-            </View>
-
-            {/* Selector de galerías */}
-            <View className="px-5">
-              <Text className="text-[10px] font-bold uppercase tracking-[2.5px] text-brand">
-                TU UNIVERSO
-              </Text>
-
-              <Text className="mb-4 mt-1 font-['Lora-Italic'] text-[25px] text-ink">
-                Tu colección personal
-              </Text>
-
+            {/* Galerías */}
+            <View className="mt-7 px-5">
               <View className="flex-row rounded-full border border-line bg-white p-1.5">
                 <GalleryTab
-                  label="Mis publicaciones"
+                  label="Publicaciones"
                   icon="outfits"
                   active={activeTab === 'outfits'}
                   onPress={() => setActiveTab('outfits')}
@@ -367,66 +256,33 @@ export default function Profile({ active = true }: { active?: boolean }) {
               </ScrollView>
             )}
 
-            {/* Error */}
             <View className="px-5">
               {error && (
                 <View className="mt-4 rounded-2xl border border-red-100 bg-red-50 p-4">
-                  <Text className="text-center text-sm leading-5 text-red-700">
-                    {error}
-                  </Text>
+                  <Text className="text-center text-sm leading-5 text-red-700">{error}</Text>
                 </View>
               )}
 
               {showSpinner && (
                 <View className="items-center py-12">
-                  <ActivityIndicator color="#A81245" />
-                  <Text className="mt-3 text-xs text-ink-muted">
-                    Preparando tu colección...
-                  </Text>
+                  <ActivityIndicator color={BURGUNDY} />
                 </View>
               )}
             </View>
 
-            {!error && !isOutfits && savedPosts.length > 0 && !savedLoading && !savedError && (
-              <View className="mt-5 px-5">
-                <View className="mb-4 flex-row items-end justify-between">
-                  <View>
-                    <Text className="mt-1 text-[11px] text-ink-secondary">
-                      Tus favoritos, todos en un solo lugar.
-                    </Text>
-                  </View>
-
-                  <View className="rounded-full bg-icon-well px-3 py-1.5">
-                    <Text className="text-[11px] font-semibold text-brand">
-                      {savedPosts.length} {savedPosts.length === 1 ? 'Atuendo' : 'Atuendos'}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            )}
-
-            <View className="h-5" />
+            <View className="h-4" />
           </View>
         }
-        ListEmptyComponent={
-          listEmpty ? <View className="px-5">{listEmpty}</View> : undefined
-        }
+        ListEmptyComponent={listEmpty ? <View className="px-5">{listEmpty}</View> : undefined}
         ListFooterComponent={
-          <View className="mx-5 mt-9 border-t border-line pt-5">
+          <View className="mx-5 mt-8">
             <Pressable
               onPress={signOut}
               accessibilityRole="button"
-              className="h-12 flex-row items-center justify-center gap-2 rounded-full border border-line bg-white"
-            >
-              <LogOut size={16} color="#A81245" />
-              <Text className="text-[13px] font-semibold text-brand">
-                Cerrar sesión
-              </Text>
+              className="h-12 flex-row items-center justify-center gap-2 rounded-full border border-line bg-white">
+              <LogOut size={16} color={BURGUNDY} />
+              <Text className="text-[13px] font-semibold text-brand">Cerrar sesión</Text>
             </Pressable>
-
-            <Text className="mt-3 text-center text-[10px] tracking-[1px] text-ink-muted">
-              HECHO CON CARIÑO · HIBIRIO
-            </Text>
           </View>
         }
       />
@@ -434,11 +290,7 @@ export default function Profile({ active = true }: { active?: boolean }) {
       <ConfirmModal
         visible={deleteTarget !== null}
         title="¿Eliminar publicación?"
-        message={
-          deleteTarget
-            ? `Se eliminará la publicación "${deleteTarget.title}".`
-            : undefined
-        }
+        message={deleteTarget ? `Se eliminará la publicación "${deleteTarget.title}".` : undefined}
         confirmLabel="Eliminar"
         danger
         loading={deleting}
@@ -453,6 +305,35 @@ export default function Profile({ active = true }: { active?: boolean }) {
         onClose={closeFollowers}
       />
     </>
+  );
+}
+
+function Stat({
+  value,
+  label,
+  divided,
+  onPress,
+}: {
+  value: number;
+  label: string;
+  divided?: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      className={`flex-1 items-center ${divided ? 'border-l border-line' : ''} ${
+        onPress ? 'active:opacity-70' : ''
+      }`}>
+      <Text className="text-[22px] font-semibold text-brand">{value}</Text>
+      <Text
+        numberOfLines={1}
+        className="mt-0.5 text-[9px] font-bold uppercase tracking-[1.2px] text-ink-secondary">
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -474,8 +355,7 @@ function GalleryTab({
       accessibilityState={{ selected: active }}
       className={`min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-full ${
         active ? 'bg-brand' : 'bg-transparent'
-      }`}
-    >
+      }`}>
       {icon === 'outfits' ? (
         <Shirt size={15} color={active ? '#FFFFFF' : '#6E6B68'} />
       ) : (
@@ -487,10 +367,7 @@ function GalleryTab({
       )}
 
       <Text
-        className={`text-[12px] font-semibold ${
-          active ? 'text-white' : 'text-ink-secondary'
-        }`}
-      >
+        className={`text-[12px] font-semibold ${active ? 'text-white' : 'text-ink-secondary'}`}>
         {label}
       </Text>
     </Pressable>
@@ -499,12 +376,10 @@ function GalleryTab({
 
 function SavedCard({
   post,
-  index,
   garmentTypeLabel,
   onPress,
 }: {
   post: Post;
-  index: number;
   garmentTypeLabel: string;
   onPress: () => void;
 }) {
@@ -512,10 +387,9 @@ function SavedCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Abrir outfit guardado ${index + 1}`}
+      accessibilityLabel={`Abrir outfit guardado: ${post.title}`}
       className="overflow-hidden rounded-row border border-line bg-white"
-      style={cardShadowLg}
-    >
+      style={cardShadowLg}>
       <Image
         source={{ uri: cloudinaryImageUrl(post.image, 600) }}
         className="aspect-[3/4] w-full"
@@ -532,14 +406,10 @@ function SavedCard({
         <Bookmark size={14} color="#FFFFFF" fill="#FFFFFF" />
       </View>
 
-      <View className="flex-row items-center justify-between px-3 py-2.5">
-        <Text
-          numberOfLines={1}
-          className="flex-1 pr-2 text-[11px] font-medium text-ink"
-        >
-          {post.title || 'Inspiración de estilo'}
+      <View className="px-3 py-2.5">
+        <Text numberOfLines={1} className="text-[11px] font-medium text-ink">
+          {post.title}
         </Text>
-        <Sparkles size={13} color={COLORS.champagne} />
       </View>
     </Pressable>
   );
@@ -555,20 +425,18 @@ function EmptyGallery({
   message: string;
 }) {
   return (
-    <View className="items-center rounded-tile border border-line bg-white px-6 py-9">
+    <View className="items-center rounded-card border border-line bg-white px-6 py-9">
       <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-icon-well">
         {icon === 'saved' ? (
-          <Bookmark size={23} color="#A81245" />
+          <Bookmark size={23} color={BURGUNDY} />
         ) : (
-          <Shirt size={23} color="#A81245" />
+          <Shirt size={23} color={BURGUNDY} />
         )}
       </View>
 
-      <Text className="text-center font-['Lora-Italic'] text-xl text-ink">
-        {title}
-      </Text>
+      <Text className="text-center font-['Lora-Italic'] text-xl text-ink">{title}</Text>
 
-      <Text className="mt-2 max-w-[270px] text-center text-[12px] leading-[20px] text-ink-secondary">
+      <Text className="mt-1.5 max-w-[260px] text-center text-[12px] leading-5 text-ink-secondary">
         {message}
       </Text>
     </View>

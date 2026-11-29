@@ -1,18 +1,23 @@
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Bell, CheckCheck, Heart, MessageCircle, Trash2, UserPlus } from 'lucide-react-native';
+import { Bell, CheckCheck, Heart, MessageCircle, UserPlus, X } from 'lucide-react-native';
 
 import Avatar from '../Avatar';
 import ScreenHeader from '../ScreenHeader';
 import { useNotifications } from '../../hooks/general/useNotifications';
 import type { Notification, NotificationType } from '../../types';
+import { cardShadowLg } from '../../constants/theme';
 import { formatTimeAgo } from '../../utils/format';
 
-const COLORS = {
-  burgundy: '#A81245',
-  muted: '#A09B95',
+const BURGUNDY = '#A81245';
+const MUTED = '#A09B95';
+
+const BADGE_COLOR: Partial<Record<NotificationType, string>> = {
+  LIKE: BURGUNDY,
+  COMMENT: '#3D6B52',
 };
+const DEFAULT_BADGE = '#8A6B4C';
 
 function TypeIcon({ type }: { type: NotificationType }) {
   if (type === 'LIKE') {
@@ -35,42 +40,50 @@ function NotificationRow({
   onOpen: () => void;
   onRemove: () => void;
 }) {
+  const unread = !item.isRead;
+
   return (
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={`${item.sender.name} ${item.message}`}
-      className={`flex-row items-center gap-3 rounded-[18px] border px-4 py-3.5 active:opacity-90 ${
-        item.isRead ? 'border-line bg-white' : 'border-brand-line bg-brand-tint'
-      }`}>
+      className={`flex-row items-center gap-3.5 rounded-[22px] border px-4 py-3.5 active:opacity-90 ${
+        unread ? 'border-brand-line bg-white' : 'border-transparent'
+      }`}
+      style={unread ? cardShadowLg : undefined}>
       <View>
-        <Avatar name={item.sender.name} uri={item.sender.avatarUrl} size={44} />
+        <Avatar name={item.sender.name} uri={item.sender.avatarUrl} size={46} />
 
-        <View className="absolute -bottom-1 -right-1 h-[20px] w-[20px] items-center justify-center rounded-full border-2 border-white bg-brand">
+        <View
+          className={`absolute -bottom-1 -right-1 h-[21px] w-[21px] items-center justify-center rounded-full border-2 ${
+            unread ? 'border-white' : 'border-screen'
+          }`}
+          style={{ backgroundColor: BADGE_COLOR[item.type] ?? DEFAULT_BADGE }}>
           <TypeIcon type={item.type} />
         </View>
       </View>
 
-      <View className="flex-1">
-        <Text className="text-[13px] leading-5 text-ink">
-          <Text className="font-semibold">{item.sender.name}</Text> {item.message}
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={2} className="text-[13px] leading-5 text-ink-secondary">
+          <Text className="font-semibold text-ink">{item.sender.name}</Text> {item.message}
         </Text>
 
-        <Text className="mt-0.5 text-[11px] text-ink-muted">{formatTimeAgo(item.createdAt)}</Text>
+        <View className="mt-1 flex-row items-center gap-1.5">
+          {unread && <View className="h-1.5 w-1.5 rounded-full bg-brand" />}
+          <Text className="text-[11px] text-ink-muted">{formatTimeAgo(item.createdAt)}</Text>
+        </View>
       </View>
-
-      {!item.isRead && <View className="h-2 w-2 rounded-full bg-brand" />}
 
       <Pressable
         onPress={(event) => {
           event.stopPropagation();
           onRemove();
         }}
-        hitSlop={8}
+        hitSlop={10}
         accessibilityRole="button"
         accessibilityLabel="Eliminar notificación"
-        className="p-1 active:opacity-60">
-        <Trash2 size={16} color={COLORS.muted} />
+        className="h-8 w-8 items-center justify-center rounded-full active:bg-line">
+        <X size={16} color={MUTED} />
       </Pressable>
     </Pressable>
   );
@@ -78,29 +91,17 @@ function NotificationRow({
 
 function EmptyState() {
   return (
-    <View className="items-center rounded-[22px] border border-line bg-white px-6 py-10">
-      <View className="mb-5 h-16 w-16 items-center justify-center rounded-full bg-screen">
-        <Bell size={26} color={COLORS.burgundy} strokeWidth={1.3} />
+    <View className="items-center px-6 py-16">
+      <View className="mb-4 h-16 w-16 items-center justify-center rounded-full border border-line bg-white">
+        <Bell size={26} color={BURGUNDY} strokeWidth={1.4} />
       </View>
 
       <Text className="text-center font-['Lora-Italic'] text-[22px] text-ink">
-        Sin novedades por ahora
+        Sin notificaciones
       </Text>
 
-      <Text className="mt-2 text-center text-[12px] leading-5 text-ink-secondary">
-        Cuando alguien te siga, le dé me gusta a tu outfit o te comente, lo verás aquí.
-      </Text>
-    </View>
-  );
-}
-
-function LoadingState() {
-  return (
-    <View className="items-center py-14">
-      <ActivityIndicator color={COLORS.burgundy} />
-
-      <Text className="mt-3 font-['Lora-Italic'] text-[15px] text-ink-secondary">
-        Cargando tus avisos…
+      <Text className="mt-1.5 text-center text-[13px] leading-5 text-ink-secondary">
+        Aquí aparecerán tus novedades.
       </Text>
     </View>
   );
@@ -134,16 +135,16 @@ export default function Notifications() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={refresh}
-            tintColor={COLORS.burgundy}
-            colors={[COLORS.burgundy]}
+            tintColor={BURGUNDY}
+            colors={[BURGUNDY]}
           />
         }
         contentContainerStyle={{
           paddingBottom: Math.max(insets.bottom, 20) + 24,
-          gap: 10,
+          gap: 6,
         }}
         ListHeaderComponent={
-          <View className="px-[18px]">
+          <View>
             <ScreenHeader
               title="Notificaciones"
               onBack={() => router.back()}
@@ -154,29 +155,29 @@ export default function Notifications() {
                     accessibilityRole="button"
                     accessibilityLabel="Marcar todas como leídas"
                     className="h-10 w-10 items-center justify-center rounded-full border border-line bg-white active:opacity-70">
-                    <CheckCheck size={18} color={COLORS.burgundy} />
+                    <CheckCheck size={18} color={BURGUNDY} />
                   </Pressable>
                 ) : undefined
               }
             />
 
-            <View className="mb-4 mt-4 flex-row items-center gap-2">
-              <Text className="text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-secondary">
-                {unread > 0 ? `${unread} sin leer` : 'Todo al día'}
-              </Text>
-
-              <View className="h-px flex-1 bg-line" />
-            </View>
+            {unread > 0 && (
+              <View className="mb-3 ml-[18px] mt-1 self-start rounded-full bg-brand/10 px-3 py-1.5">
+                <Text className="text-[11px] font-semibold text-brand">
+                  {unread === 1 ? '1 nueva' : `${unread} nuevas`}
+                </Text>
+              </View>
+            )}
 
             {!!error && (
-              <View className="mb-3 rounded-card border border-brand-line bg-brand-tint p-4">
+              <View className="mx-[18px] mb-3 rounded-card border border-brand-line bg-brand-tint p-4">
                 <Text className="text-[13px] leading-5 text-brand">{error}</Text>
               </View>
             )}
           </View>
         }
         renderItem={({ item }) => (
-          <View className="px-[18px]">
+          <View className="px-[14px]">
             <NotificationRow
               item={item}
               onOpen={() => open(item)}
@@ -185,9 +186,13 @@ export default function Notifications() {
           </View>
         )}
         ListEmptyComponent={
-          <View className="px-[18px]">
-            {loading ? <LoadingState /> : error ? undefined : <EmptyState />}
-          </View>
+          loading ? (
+            <View className="items-center py-14">
+              <ActivityIndicator color={BURGUNDY} />
+            </View>
+          ) : error ? undefined : (
+            <EmptyState />
+          )
         }
       />
     </View>
