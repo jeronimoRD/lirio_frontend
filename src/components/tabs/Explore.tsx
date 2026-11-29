@@ -10,6 +10,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {
   Search,
@@ -78,6 +79,13 @@ export default function Explore() {
 
   const clearance = useTabBarClearance();
   const insets = useSafeAreaInsets();
+
+  const { width: screenWidth } = useWindowDimensions();
+
+  // Las 3 tarjetas de sugerencias deben caber a lo ancho: se descuentan el
+  // padding lateral del carrusel (16px por lado) y los dos separadores (12px).
+  // El mínimo evita que el avatar (72px) se desborde en pantallas muy angostas.
+  const suggestionCardWidth = Math.max(96, Math.floor((screenWidth - 56) / 3));
 
   // El spinner nace por debajo del notch/cámara frontal, a la misma altura
   // que en Home (justo bajo el ScreenHeader).
@@ -375,6 +383,7 @@ export default function Explore() {
                           key={user.id}
                           user={user}
                           outfitCount={outfitCountByUser.get(user.id) ?? 0}
+                          width={suggestionCardWidth}
                         />
                       ))}
                     </ScrollView>
@@ -625,21 +634,23 @@ function AvatarRing({
 function SuggestionCard({
   user,
   outfitCount,
+  width,
 }: {
   user: User;
   outfitCount: number;
+  width: number;
 }) {
   return (
     <View
-      className="w-[160px] items-center gap-3 rounded-[22px] border border-[#F0EBE5] bg-white px-4 pb-4 pt-5"
-      style={cardShadowLg}
+      className="items-center gap-2.5 rounded-[22px] border border-[#F0EBE5] bg-white px-3 pb-3.5 pt-4"
+      style={[{ width }, cardShadowLg]}
     >
       <AvatarRing user={user} />
 
       <View className="w-full items-center gap-1">
         <Text
           numberOfLines={1}
-          className="w-full text-center font-['Lora-Italic'] text-base text-ink"
+          className="w-full text-center font-['Lora-Italic'] text-sm text-ink"
         >
           {user.name}
         </Text>
@@ -654,8 +665,8 @@ function SuggestionCard({
         )}
       </View>
 
-      <View className="rounded-full bg-icon-well px-3 py-1.5">
-        <Text className="text-[11px] font-semibold text-ink-secondary">
+      <View className="rounded-full bg-icon-well px-2 py-1">
+        <Text className="text-[10px] font-semibold text-ink-secondary">
           {outfitCount} {outfitCount === 1 ? 'outfit' : 'outfits'}
         </Text>
       </View>
