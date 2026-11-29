@@ -3,13 +3,16 @@ import {
   FlatList,
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Heart, Sparkles } from 'lucide-react-native';
 
 import ScreenHeader from '../ScreenHeader';
+import NotificationBell from '../notifications/NotificationBell';
 import type { Post } from '../../types';
 import { useHome } from '../../hooks/tabs/useHome';
 import { usePostCard } from '../../hooks/tabs/usePostCard';
@@ -94,6 +97,8 @@ function EmptyState({
 export default function Home() {
   const {
     loading,
+    refreshing,
+    refresh,
     error,
     filters,
     activeFilter,
@@ -104,6 +109,11 @@ export default function Home() {
   } = useHome();
 
   const clearance = useTabBarClearance();
+  const insets = useSafeAreaInsets();
+
+  // El spinner nace por debajo del notch/cámara frontal, a la misma altura
+  // que en Explore (justo bajo el ScreenHeader).
+  const progressOffset = insets.top + 90;
 
   const showFeed = !loading && !error;
 
@@ -120,6 +130,15 @@ export default function Home() {
         keyExtractor={(post) => post.id}
         columnWrapperStyle={{ gap: 13, paddingHorizontal: 18 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={COLORS.burgundy}
+            colors={[COLORS.burgundy]}
+            progressViewOffset={progressOffset}
+          />
+        }
         contentContainerStyle={{ paddingBottom: clearance }}
         renderItem={({ item }) => (
           <View className="flex-1 pb-5">
@@ -133,7 +152,7 @@ export default function Home() {
           <View>
             {/* Encabezado editorial */}
             <View className="px-[18px] pt-2">
-              <ScreenHeader title="Hibirio" />
+              <ScreenHeader title="Hibirio" right={<NotificationBell />} />
 
               <View className="mb-5 mt-3">
                 <View className="flex-row items-start justify-between">
