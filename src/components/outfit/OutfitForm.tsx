@@ -1,3 +1,4 @@
+
 import { useRef } from 'react';
 import {
   ActivityIndicator,
@@ -11,7 +12,7 @@ import {
   View,
   type ViewInstance,
 } from 'react-native';
-import { Check, Sparkles } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Field from '../Field';
@@ -25,12 +26,12 @@ const VISIBILITY_OPTIONS = [
   {
     value: false,
     label: 'Privado',
-    description: 'Solo tú lo ves en tu ropero.',
+    description: 'Solo tú lo ves.',
   },
   {
     value: true,
     label: 'Público',
-    description: 'Aparece en la búsqueda de outfits para todos.',
+    description: 'Visible para todos.',
   },
 ] as const;
 
@@ -45,14 +46,20 @@ export default function OutfitForm() {
   const nameInputRef = useRef<TextInputInstance>(null);
 
   const focusSection = (section: OutfitSection) => {
-    const target = section === 'name' ? nameSectionRef.current : piecesSectionRef.current;
+    const target =
+      section === 'name'
+        ? nameSectionRef.current
+        : piecesSectionRef.current;
 
     if (!target || !contentRef.current) return;
 
     target.measureLayout(
       contentRef.current,
       (_x, y) => {
-        scrollRef.current?.scrollTo({ y: Math.max(0, y - 24), animated: true });
+        scrollRef.current?.scrollTo({
+          y: Math.max(0, y - 24),
+          animated: true,
+        });
 
         if (section === 'name') {
           nameInputRef.current?.focus();
@@ -80,6 +87,11 @@ export default function OutfitForm() {
     goBack,
   } = useOutfitForm({ onFirstError: focusSection });
 
+  // Solo mostrar categorías que tengan prendas disponibles.
+  const availableTypes = types.filter((type) =>
+    options.some((post) => post.garmentTypeId === type.id),
+  );
+
   return (
     <View className="flex-1 bg-screen">
       <ScrollView
@@ -89,46 +101,45 @@ export default function OutfitForm() {
         contentContainerStyle={{
           paddingHorizontal: 18,
           paddingBottom: insets.bottom + 36,
-        }}>
+        }}
+      >
         <ScreenHeader
           title={isEdit ? 'Editar outfit' : 'Crear outfit'}
           onBack={goBack}
         />
 
-        <View className="mb-7 mt-4 flex-row items-start justify-between">
-          <View className="flex-1 pr-3">
-            <Text className="font-['Lora-Italic'] text-[28px] leading-[36px] text-ink">
-              Combina tu look.
-            </Text>
+        <View className="mb-7 mt-5">
+          <Text className="font-['Lora-Italic'] text-[28px] leading-[36px] text-ink">
+            Arma tu outfit.
+          </Text>
 
-            <Text className="mt-2 text-[13px] leading-5 text-ink-secondary">
-              Elige una prenda de cada tipo, de tus publicaciones o de las que guardaste.
-            </Text>
-          </View>
-
-          <View className="h-11 w-11 items-center justify-center rounded-full border border-line bg-white">
-            <Sparkles size={20} color="#A81245" strokeWidth={1.4} />
-          </View>
+          <Text className="mt-1 text-[12px] text-ink-muted">
+            Elige las prendas que formarán tu combinación.
+          </Text>
         </View>
 
         {loading && (
           <View className="items-center py-16">
             <ActivityIndicator color="#A81245" />
-            <Text className="mt-3 text-xs text-ink-muted">Cargando tus prendas…</Text>
+            <Text className="mt-3 text-xs text-ink-muted">
+              Cargando tus prendas…
+            </Text>
           </View>
         )}
 
         {!loading && !!loadError && (
           <View className="rounded-card border border-brand-line bg-brand-tint p-5">
-            <Text className="text-[13px] leading-5 text-brand">{loadError}</Text>
+            <Text className="text-[13px] leading-5 text-brand">
+              {loadError}
+            </Text>
           </View>
         )}
 
         {!loading && !loadError && (
           <View ref={contentRef} className="gap-7">
-            {/* 01 — Nombre */}
+            {/* Nombre */}
             <View ref={nameSectionRef} className="gap-3">
-              <SectionTitle number="01" title="El nombre" />
+              <SectionTitle number="01" title="Nombre" />
 
               <Field
                 control={control}
@@ -141,50 +152,55 @@ export default function OutfitForm() {
                 inputClassName="flex-1 text-sm text-ink"
                 rules={{
                   required: 'El nombre es obligatorio',
-                  maxLength: { value: 80, message: 'Máximo 80 caracteres' },
+                  maxLength: {
+                    value: 80,
+                    message: 'Máximo 80 caracteres',
+                  },
                 }}
               />
             </View>
 
-            {/* 02 — Prendas */}
-            <View ref={piecesSectionRef} className="gap-5">
-              <SectionTitle
-                number="02"
-                title="Las prendas"
-                subtitle="Una por tipo. Toca otra para cambiarla."
-              />
+            {/* Prendas: solo categorías con opciones */}
+            {availableTypes.length > 0 && (
+              <View ref={piecesSectionRef} className="gap-5">
+                <SectionTitle number="02" title="Prendas" />
 
-              {types.map((type) => (
-                <GarmentRow
-                  key={type.id}
-                  type={type}
-                  options={options.filter((post) => post.garmentTypeId === type.id)}
-                  selectedId={selected[type.id]}
-                  onSelect={togglePiece}
-                />
-              ))}
+                {availableTypes.map((type) => (
+                  <GarmentRow
+                    key={type.id}
+                    type={type}
+                    options={options.filter(
+                      (post) => post.garmentTypeId === type.id,
+                    )}
+                    selectedId={selected[type.id]}
+                    onSelect={togglePiece}
+                  />
+                ))}
+              </View>
+            )}
 
-              {!!piecesError && (
-                <Text className="text-[12px] leading-5 text-red-600">{piecesError}</Text>
-              )}
-            </View>
+            {!!piecesError && (
+              <Text className="text-[12px] leading-5 text-red-600">
+                {piecesError}
+              </Text>
+            )}
 
-            {/* 03 — Vista previa */}
+            {/* Vista previa */}
             <View className="gap-3">
               <SectionTitle number="03" title="Vista previa" />
 
-              <View className="aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-tile border border-brand/25 bg-white">
+              <View className="aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-tile border border-line bg-white">
                 {previewItems.length > 0 ? (
                   <OutfitCollage items={previewItems} />
                 ) : (
-                  <Text className="px-6 text-center text-[13px] leading-5 text-ink-muted">
-                    Elige prendas para verlas aquí.
+                  <Text className="px-6 text-center text-[12px] text-ink-muted">
+                    Tu combinación aparecerá aquí.
                   </Text>
                 )}
               </View>
             </View>
 
-            {/* 04 — Visibilidad */}
+            {/* Visibilidad */}
             <View className="gap-3">
               <SectionTitle number="04" title="Visibilidad" />
 
@@ -202,15 +218,23 @@ export default function OutfitForm() {
                         active
                           ? 'border-brand bg-brand/10'
                           : 'border-line bg-white'
-                      }`}>
-                      <Text
-                        className={`text-[14px] font-semibold ${
-                          active ? 'text-brand' : 'text-ink'
-                        }`}>
-                        {option.label}
-                      </Text>
+                      }`}
+                    >
+                      <View className="flex-row items-center justify-between">
+                        <Text
+                          className={`text-[13px] font-semibold ${
+                            active ? 'text-brand' : 'text-ink'
+                          }`}
+                        >
+                          {option.label}
+                        </Text>
 
-                      <Text className="text-[11px] leading-4 text-ink-secondary">
+                        {active && (
+                          <Check size={15} color="#A81245" />
+                        )}
+                      </View>
+
+                      <Text className="text-[11px] text-ink-secondary">
                         {option.description}
                       </Text>
                     </Pressable>
@@ -221,22 +245,28 @@ export default function OutfitForm() {
 
             {!!submitError && (
               <View className="rounded-card border border-brand-line bg-brand-tint p-4">
-                <Text className="text-[13px] leading-5 text-brand">{submitError}</Text>
+                <Text className="text-[13px] leading-5 text-brand">
+                  {submitError}
+                </Text>
               </View>
             )}
 
+            {/* Guardar */}
             <Pressable
               onPress={() => onSubmit()}
               disabled={saving}
               accessibilityRole="button"
-              accessibilityLabel={isEdit ? 'Guardar cambios del outfit' : 'Guardar outfit'}
-              className="min-h-[54px] flex-row items-center justify-center gap-2 rounded-full bg-brand px-5 disabled:opacity-50">
+              accessibilityLabel={
+                isEdit ? 'Guardar cambios del outfit' : 'Guardar outfit'
+              }
+              className="min-h-[54px] flex-row items-center justify-center gap-2 rounded-full bg-brand px-5 disabled:opacity-50"
+            >
               {saving ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <>
                   <Check size={16} color="#FFFFFF" />
-                  <Text className="text-[12px] font-semibold tracking-[0.04em] text-white">
+                  <Text className="text-[12px] font-semibold text-white">
                     {isEdit ? 'Guardar cambios' : 'Guardar outfit'}
                   </Text>
                 </>
@@ -252,19 +282,21 @@ export default function OutfitForm() {
 function SectionTitle({
   number,
   title,
-  subtitle,
 }: {
   number: string;
   title: string;
-  subtitle?: string;
 }) {
   return (
-    <View>
-      <Text className="text-[10px] font-bold uppercase tracking-[2px] text-brand">
-        {number} · {title}
+    <View className="flex-row items-center gap-3">
+      <Text className="text-[10px] font-bold tracking-[1.5px] text-brand">
+        {number}
       </Text>
 
-      {!!subtitle && <Text className="mt-1 text-[12px] text-ink-secondary">{subtitle}</Text>}
+      <Text className="font-['Lora-Italic'] text-[19px] text-ink">
+        {title}
+      </Text>
+
+      <View className="h-[1px] flex-1 bg-line" />
     </View>
   );
 }
@@ -282,48 +314,53 @@ function GarmentRow({
 }) {
   return (
     <View className="gap-2">
-      <Text className="text-[12px] font-semibold text-ink">{type.name}</Text>
+      <Text className="text-[12px] font-semibold text-ink">
+        {type.name}
+      </Text>
 
-      {options.length === 0 ? (
-        <Text className="text-[12px] leading-5 text-ink-muted">
-          No tienes prendas de este tipo todavía.
-        </Text>
-      ) : (
-        <FlatList
-          horizontal
-          data={options}
-          keyExtractor={(post) => post.id}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 10 }}
-          renderItem={({ item }) => {
-            const selected = item.id === selectedId;
+      <FlatList
+        horizontal
+        data={options}
+        keyExtractor={(post) => post.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 10 }}
+        renderItem={({ item }) => {
+          const isSelected = item.id === selectedId;
 
-            return (
-              <Pressable
-                onPress={() => onSelect(item)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${type.name}: ${item.title}`}
-                className={`w-[84px] overflow-hidden rounded-[14px] border-2 bg-white ${
-                  selected ? 'border-brand' : 'border-transparent'
-                }`}>
-                <Image source={{ uri: item.image }} resizeMode="cover" className="h-[104px] w-full" />
+          return (
+            <Pressable
+              onPress={() => onSelect(item)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={`${type.name}: ${item.title}`}
+              className={`w-[84px] overflow-hidden rounded-[14px] border-2 bg-white ${
+                isSelected ? 'border-brand' : 'border-transparent'
+              }`}
+            >
+              <Image
+                source={{ uri: item.image }}
+                resizeMode="cover"
+                className="h-[104px] w-full"
+              />
 
-                <View className="flex-row items-center justify-center gap-1 px-1 py-1.5">
-                  {selected && <Check size={11} color="#A81245" />}
-                  <Text
-                    numberOfLines={1}
-                    className={`text-[10px] font-semibold ${
-                      selected ? 'text-brand' : 'text-ink-secondary'
-                    }`}>
-                    {selected ? 'Elegida' : item.title}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          }}
-        />
-      )}
+              <View className="min-h-[29px] flex-row items-center justify-center gap-1 px-1 py-1.5">
+                {isSelected && (
+                  <Check size={11} color="#A81245" />
+                )}
+
+                <Text
+                  numberOfLines={1}
+                  className={`text-[10px] font-semibold ${
+                    isSelected ? 'text-brand' : 'text-ink-secondary'
+                  }`}
+                >
+                  {isSelected ? 'Elegida' : item.title}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        }}
+      />
     </View>
   );
 }

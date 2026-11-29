@@ -52,14 +52,14 @@ export default function GarmentPicker({
               accessibilityLabel={type.name}
               className={`w-[31.5%] min-h-[58px] items-center justify-center rounded-2xl border px-2 py-3 ${
                 selected
-                  ? 'border-brand bg-brand/10'
-                  : 'border-line bg-white'
+                  ? 'border-brand bg-brand'
+                  : 'border-brand/20 bg-brand/10'
               }`}
             >
               <Text
                 numberOfLines={2}
                 className={`text-center text-[12px] font-semibold ${
-                  selected ? 'text-brand' : 'text-ink-secondary'
+                  selected ? 'text-white' : 'text-brand'
                 }`}
               >
                 {type.name}

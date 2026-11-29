@@ -1,9 +1,24 @@
-import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { ArrowRight, Plus, Search, Shirt, X } from 'lucide-react-native';
-import { useTabBarClearance } from '../LiquidGlass/TabBarClearance';
 
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { useRouter } from 'expo-router';
+import {
+  ArrowRight,
+  Plus,
+  Search,
+  Shirt,
+  X,
+} from 'lucide-react-native';
+
+import { useTabBarClearance } from '../LiquidGlass/TabBarClearance';
 import ConfirmModal from '../ConfirmModal';
 import ScreenHeader from '../ScreenHeader';
 import OutfitCard from '../outfits/OutfitCard';
@@ -36,15 +51,16 @@ export default function Favorites() {
   const router = useRouter();
   const clearance = useTabBarClearance();
 
+  const [focused, setFocused] = useState(false);
+
   const goExplore = () => {
     router.replace('/(tabs)/explore');
   };
 
-  const [focused, setFocused] = useState(false);
-
   const showSpinner = loading && totalOutfits === 0;
   const filtering = !!garmentTypeId || query.trim().length > 0;
-  const showGarmentFilter = focused || query.length > 0 || !!garmentTypeId;
+  const showGarmentFilter =
+    focused || query.length > 0 || !!garmentTypeId;
 
   return (
     <View className="flex-1 bg-screen">
@@ -56,12 +72,18 @@ export default function Favorites() {
         updateCellsBatchingPeriod={50}
         windowSize={7}
         keyExtractor={(outfit) => outfit.id}
-        columnWrapperStyle={{ gap: 16, paddingHorizontal: 18 }}
+        columnWrapperStyle={{
+          gap: 14,
+          paddingHorizontal: 18,
+          alignItems: 'flex-start',
+        }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: clearance, gap: 16 }}
-        renderItem={({ item }) => (
-          <View className="flex-1">
+        contentContainerStyle={{
+          paddingBottom: clearance,
+        }}
+        renderItem={({ item, index }) => (
+          <View className="flex-1 pb-6">
             <OutfitCard
               outfit={item}
               onEdit={() => editOutfit(item)}
@@ -73,12 +95,32 @@ export default function Favorites() {
           <View>
             <ScreenHeader title="Mi vestidor" />
 
-            <View className="gap-4 px-[18px] pt-2">
+            {/* Encabezado */}
+            <View className="px-[18px] pb-5 pt-5">
+              <Text className="font-['Lora-Italic'] text-[29px] leading-[36px] text-ink">
+                Tu colección.
+              </Text>
+
+              <View className="mt-2 flex-row items-center justify-between">
+                <Text className="text-[12px] text-ink-muted">
+                  Tus outfits guardados
+                </Text>
+
+                <Text className="text-[12px] font-semibold text-brand">
+                  {totalOutfits} {totalOutfits === 1 ? 'outfit' : 'outfits'}
+                </Text>
+              </View>
+            </View>
+
+            {/* Búsqueda y creación */}
+            <View className="gap-3 px-[18px] pb-5">
               <View className="flex-row items-center gap-3">
                 <View
-                  className="h-[50px] flex-1 flex-row items-center gap-2 rounded-full border border-line bg-white px-4"
-                  style={focused ? { borderColor: BURGUNDY } : undefined}>
-                  <Search size={18} color="#A09B95" />
+                  className={`h-[48px] flex-1 flex-row items-center gap-2 rounded-full border bg-white px-4 ${
+                    focused ? 'border-brand' : 'border-line'
+                  }`}
+                >
+                  <Search size={17} color="#A09B95" />
 
                   <TextInput
                     value={query}
@@ -87,7 +129,7 @@ export default function Favorites() {
                     onBlur={() => setFocused(false)}
                     placeholder="Buscar outfits..."
                     placeholderTextColor="#A09B95"
-                    className="flex-1 text-sm text-ink"
+                    className="flex-1 text-[13px] text-ink"
                     autoCapitalize="none"
                     returnKeyType="search"
                   />
@@ -96,7 +138,8 @@ export default function Favorites() {
                     <Pressable
                       onPress={() => setQuery('')}
                       hitSlop={8}
-                      accessibilityLabel="Limpiar búsqueda">
+                      accessibilityLabel="Limpiar búsqueda"
+                    >
                       <X size={16} color="#A09B95" />
                     </Pressable>
                   )}
@@ -106,8 +149,16 @@ export default function Favorites() {
                   onPress={() => router.push('/outfit/new')}
                   accessibilityRole="button"
                   accessibilityLabel="Crear outfit"
-                  className="h-[50px] w-[50px] items-center justify-center rounded-full bg-brand active:opacity-80">
-                  <Plus size={22} color="#FFFFFF" />
+                  className="h-[48px] w-[48px] items-center justify-center rounded-full bg-brand active:opacity-80"
+                  style={{
+                    shadowColor: BURGUNDY,
+                    shadowOffset: { width: 0, height: 3 },
+                    shadowOpacity: 0.16,
+                    shadowRadius: 6,
+                    elevation: 2,
+                  }}
+                >
+                  <Plus size={21} color="#FFFFFF" />
                 </Pressable>
               </View>
 
@@ -122,46 +173,81 @@ export default function Favorites() {
               )}
 
               {!!error && (
-                <View className="rounded-card border border-brand-line bg-brand-tint p-5">
-                  <Text className="text-[13px] leading-5 text-brand">{error}</Text>
+                <View className="rounded-2xl border border-brand-line bg-brand-tint p-4">
+                  <Text className="text-[12px] leading-5 text-brand">
+                    {error}
+                  </Text>
                 </View>
               )}
             </View>
+
+            {/* Título de publicaciones */}
+            {outfits.length > 0 && (
+              <View className="mb-4 flex-row items-center justify-between px-[18px]">
+                <Text className="font-['Lora-Italic'] text-[21px] text-ink">
+                  Mis combinaciones
+                </Text>
+
+                <View className="h-[1px] flex-1 ml-4 bg-line" />
+              </View>
+            )}
           </View>
         }
         ListFooterComponent={
           <View className="px-[18px]">
-            {showSpinner && (
-              <View className="items-center py-12">
-                <ActivityIndicator color={BURGUNDY} />
-              </View>
-            )}
-
             {!loading && !error && filtering && outfits.length === 0 && totalOutfits > 0 && (
-              <View className="items-center rounded-card border border-line bg-white px-6 py-9">
-                <Text className="text-center font-['Lora-Italic'] text-[19px] text-ink">
-                  Ningún outfit coincide
+              <View className="items-center rounded-[18px] border border-line bg-white px-6 py-9">
+                <Text className="font-['Lora-Italic'] text-[20px] text-ink">
+                  Sin resultados
+                </Text>
+
+                <Text className="mt-2 text-center text-[12px] text-ink-muted">
+                  Prueba con otra búsqueda o filtro.
                 </Text>
               </View>
             )}
 
             {!loading && !error && totalOutfits === 0 && (
-              <View className="items-center rounded-card border border-line bg-white px-6 py-9">
+              <View className="items-center rounded-[20px] border border-line bg-white px-6 py-10">
                 <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-icon-well">
-                  <Shirt size={23} color={BURGUNDY} strokeWidth={1.4} />
+                  <Shirt
+                    size={23}
+                    color={BURGUNDY}
+                    strokeWidth={1.4}
+                  />
                 </View>
 
-                <Text className="text-center font-['Lora-Italic'] text-[20px] text-ink">
-                  Aún no tienes outfits
+                <Text className="text-center font-['Lora-Italic'] text-[21px] text-ink">
+                  Tu colección comienza aquí
                 </Text>
+
+                <Text className="mt-2 text-center text-[12px] text-ink-muted">
+                  Guarda tu primer outfit.
+                </Text>
+
+                <Pressable
+                  onPress={() => router.push('/outfit/new')}
+                  accessibilityRole="button"
+                  className="mt-5 min-h-[43px] flex-row items-center justify-center gap-2 rounded-full bg-brand px-5"
+                >
+                  <Plus size={15} color="#FFFFFF" />
+
+                  <Text className="text-[12px] font-semibold text-white">
+                    Crear outfit
+                  </Text>
+                </Pressable>
               </View>
             )}
 
             <Pressable
               onPress={goExplore}
               accessibilityRole="button"
-              className="mt-6 min-h-[48px] flex-row items-center justify-center gap-2 rounded-full border border-line bg-white px-5 active:opacity-80">
-              <Text className="text-[13px] font-semibold text-brand">Explorar outfits</Text>
+              className="mb-5 mt-5 min-h-[47px] flex-row items-center justify-center gap-2 rounded-full border border-line bg-white px-5 active:opacity-80"
+            >
+              <Text className="text-[12px] font-semibold text-brand">
+                Explorar outfits
+              </Text>
+
               <ArrowRight size={16} color={BURGUNDY} />
             </Pressable>
           </View>

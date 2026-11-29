@@ -5,9 +5,12 @@ import {
   Image,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
+  type ViewInstance,
   Modal,
 } from 'react-native';
 
@@ -48,6 +51,9 @@ import { toggleSave as toggleSaveApi } from '../../api/posts';
 import { useGarmentTypes } from '../../garment-types/context';
 import { useSession } from '../../session/context';
 import { usePostComments } from '../../hooks/upload/usePostComments';
+import { useKeyboardScroll } from '@/hooks/general/useKeyboardInset';
+
+const SWATCH_COLORS = ['#DCC7A8', '#A81245', '#3D6B52'];
 
 const DOUBLE_TAP_MS = 300;
 const DEFAULT_RATIO = 4 / 5;
@@ -66,12 +72,17 @@ const imageShadow = {
 function luminanceOf(hex: string): number {
   const channels = [1, 3, 5].map((offset) => {
     const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+
     return value <= 0.03928
       ? value / 12.92
       : ((value + 0.055) / 1.055) ** 2.4;
   });
 
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  return (
+    0.2126 * channels[0] +
+    0.7152 * channels[1] +
+    0.0722 * channels[2]
+  );
 }
 
 /** Decide si el texto encima de un color debe ser oscuro. */
@@ -97,6 +108,7 @@ function LoadingState() {
   return (
     <View className="flex-1 items-center justify-center bg-screen">
       <ActivityIndicator color="#A81245" size="small" />
+
       <Text className="mt-4 font-['Lora-Italic'] text-lg text-ink-secondary">
         Preparando…
       </Text>
@@ -108,6 +120,29 @@ export default function PostDetail() {
   const { labelOf } = useGarmentTypes();
   const { user: me } = useSession();
   const insets = useSafeAreaInsets();
+
+  // Referencias y ajuste del teclado
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const contentRef = useRef<ViewInstance>(null);
+  const commentSectionRef = useRef<ViewInstance>(null);
+  const commentInputRef = useRef<TextInputInstance>(null);
+
+  const { inset, scrollProps } = useKeyboardScroll(scrollRef);
+
+  const scrollToComments = () => {
+    if (!commentSectionRef.current || !contentRef.current) return;
+
+    commentSectionRef.current.measureLayout(
+      contentRef.current,
+      (_x, y) => {
+        scrollRef.current?.scrollTo({
+          y: Math.max(0, y - 24),
+          animated: true,
+        });
+      },
+      () => {},
+    );
+  };
 
   const {
     post,
@@ -153,6 +188,7 @@ export default function PostDetail() {
     if (!editingCommentId || !editingText.trim() || savingEdit) return;
 
     setSavingEdit(true);
+
     const success = await editComment(editingCommentId, editingText);
 
     if (success) {
@@ -167,6 +203,7 @@ export default function PostDetail() {
     if (!deletingCommentId || deleting) return;
 
     setDeleting(true);
+
     const success = await removeComment(deletingCommentId);
 
     if (success) {
@@ -209,7 +246,9 @@ export default function PostDetail() {
 
   useEffect(() => {
     return () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+      if (noticeTimer.current) {
+        clearTimeout(noticeTimer.current);
+      }
     };
   }, []);
 
@@ -224,15 +263,19 @@ export default function PostDetail() {
     if (savingRef.current) return;
 
     savingRef.current = true;
+
     const previousSaved = saved;
     setSaved(!previousSaved);
 
     try {
       const response = await toggleSaveApi(post.id);
+
       setSaved(response.saved);
 
       showNotice(
-        response.saved ? 'Publicación guardada' : 'Quitada de guardados',
+        response.saved
+          ? 'Publicación guardada'
+          : 'Quitada de guardados',
       );
     } catch {
       setSaved(previousSaved);
@@ -324,6 +367,7 @@ export default function PostDetail() {
 
   const handleLikePress = () => {
     if (!liked) bumpLike();
+
     toggleLike();
   };
 
@@ -366,9 +410,17 @@ export default function PostDetail() {
     );
   }
 
-  const hasDescription = !!post.description?.trim();
-  const palette = post.colorPalette;
+  // Paleta visual propia de la publicación.
+  // Si no hay colores disponibles, utiliza la paleta de respaldo.
+  const palette =
+    post.colorPalette?.length
+      ? post.colorPalette
+      : SWATCH_COLORS;
+
   const heroIsLight = isLight(palette[0]);
+
+  const hasDescription = !!post.description?.trim();
+
   const garmentLabel = post.garmentTypeId
     ? labelOf(post.garmentTypeId)
     : '';
@@ -376,31 +428,36 @@ export default function PostDetail() {
   return (
     <View className="flex-1 bg-screen">
       <ScrollView
+        ref={scrollRef}
+        {...scrollProps}
         className="flex-1"
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           alignItems: 'center',
           paddingTop: insets.top + 8,
-          paddingBottom: insets.bottom + 36,
+          paddingBottom: insets.bottom + 36 + inset,
         }}
       >
-        <View className="w-full max-w-[560px]">
-
+        <View
+          ref={contentRef}
+          className="w-full max-w-[560px]"
+        >
           {/* Cabecera */}
-
           <View className="mb-5 flex-row items-center justify-between px-6">
             <Text className="text-[11px] font-semibold tracking-[0.25em] text-brand">
               HIBIRIO
             </Text>
+
             <Ornament />
           </View>
 
           {/* Fotografía */}
-
           <View className="px-4">
             <View
               className="overflow-hidden rounded-hero bg-muted-surface"
-              style={imageShadow}>
+              style={imageShadow}
+            >
               <Animated.View
                 pointerEvents="none"
                 entering={FadeIn.duration(650)}
@@ -413,6 +470,7 @@ export default function PostDetail() {
                   backgroundColor: palette[0],
                 }}
               />
+
               <Pressable
                 onPress={handleDoubleTap}
                 accessibilityRole="image"
@@ -472,6 +530,7 @@ export default function PostDetail() {
               />
             </GlassIconButton>
 
+            {/* Etiqueta The look */}
             <View
               className="absolute bottom-4 left-7 rounded-full border px-3 py-1.5"
               style={{
@@ -481,17 +540,20 @@ export default function PostDetail() {
                 backgroundColor: heroIsLight
                   ? 'rgba(252, 250, 248, 0.88)'
                   : 'rgba(41, 39, 36, 0.55)',
-              }}>
+              }}
+            >
               <Text
                 className="text-[9px] font-semibold uppercase tracking-[0.18em]"
-                style={{ color: heroIsLight ? '#292724' : '#FFFFFF' }}>
+                style={{
+                  color: heroIsLight ? '#292724' : '#FFFFFF',
+                }}
+              >
                 The look
               </Text>
             </View>
           </View>
 
           {/* Título */}
-
           <View className="px-6 pt-7">
             <Text className="font-['Lora-Italic'] text-[30px] leading-[39px] text-ink">
               {post.title}
@@ -499,7 +561,6 @@ export default function PostDetail() {
           </View>
 
           {/* Autor */}
-
           <View className="mt-6 flex-row items-center px-6">
             <View className="h-11 w-11 items-center justify-center rounded-full border border-beige bg-white p-1">
               {author ? (
@@ -511,7 +572,9 @@ export default function PostDetail() {
                 />
               ) : (
                 <View className="h-full w-full items-center justify-center rounded-full bg-brand">
-                  <Text className="text-xs font-bold text-white">?</Text>
+                  <Text className="text-xs font-bold text-white">
+                    ?
+                  </Text>
                 </View>
               )}
             </View>
@@ -541,7 +604,6 @@ export default function PostDetail() {
           </View>
 
           {/* Descripción */}
-
           {hasDescription && (
             <View className="mx-6 mt-6 border-l-2 border-beige py-1 pl-4">
               <Text className="text-[14px] leading-[25px] text-ink-secondary">
@@ -551,7 +613,6 @@ export default function PostDetail() {
           )}
 
           {/* Etiquetas */}
-
           {(!!garmentLabel || styleNames.length > 0) && (
             <View className="mx-6 mt-6 flex-row flex-wrap gap-2">
               {!!garmentLabel && (
@@ -576,11 +637,8 @@ export default function PostDetail() {
           )}
 
           {/* Interacciones */}
-
           <View className="mx-6 mt-8 flex-row gap-3">
-
             {/* Me gusta */}
-
             <Pressable
               onPress={handleLikePress}
               accessibilityRole="button"
@@ -611,6 +669,7 @@ export default function PostDetail() {
                 <Text className="text-[11px] text-ink-muted">
                   Me gusta
                 </Text>
+
                 <Text className="mt-0.5 text-[17px] font-semibold text-ink">
                   {formatLikeCount(likesCount)}
                 </Text>
@@ -618,12 +677,8 @@ export default function PostDetail() {
             </Pressable>
 
             {/* Comentarios */}
-
             <Pressable
-              onPress={() => {
-                // El botón identifica la sección de comentarios.
-                // La lista permanece debajo en el mismo ScrollView.
-              }}
+              onPress={scrollToComments}
               accessibilityRole="button"
               accessibilityLabel={`${comments.length} comentarios`}
               className="min-h-[76px] flex-1 flex-row items-center rounded-2xl border border-line bg-white px-4"
@@ -640,6 +695,7 @@ export default function PostDetail() {
                 <Text className="text-[11px] text-ink-muted">
                   Comentarios
                 </Text>
+
                 <Text className="mt-0.5 text-[17px] font-semibold text-ink">
                   {comments.length}
                 </Text>
@@ -647,8 +703,7 @@ export default function PostDetail() {
             </Pressable>
           </View>
 
-          {/* Colores dominantes */}
-
+          {/* Paleta de colores */}
           <View className="mx-6 mt-9">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="font-['Lora-Italic'] text-[21px] text-ink">
@@ -660,19 +715,26 @@ export default function PostDetail() {
               </Text>
             </View>
 
-            <View className="flex-row items-center gap-3 rounded-2xl border border-line bg-white px-4 py-4">
+            <View
+              accessible
+              accessibilityLabel={`Paleta de colores del look: ${palette.join(', ')}`}
+              className="mt-5 flex-row items-center gap-4"
+            >
               {palette.map((color, index) => (
                 <View
                   key={`${color}-${index}`}
-                  className="flex-1 items-center gap-2"
+                  className="items-center gap-2"
                 >
                   <View
-                    className="h-12 w-full rounded-xl"
+                    className="h-[46px] w-[46px] rounded-full border-[3px] border-white"
                     style={{
                       backgroundColor: color,
                       shadowColor: '#292724',
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 0.1,
+                      shadowOffset: {
+                        width: 0,
+                        height: 2,
+                      },
+                      shadowOpacity: 0.12,
                       shadowRadius: 4,
                       elevation: 2,
                     }}
@@ -683,12 +745,20 @@ export default function PostDetail() {
                   </Text>
                 </View>
               ))}
+
+              <View className="ml-1 flex-1">
+                <Text className="text-[12px] leading-5 text-ink-secondary">
+                  Los tres tonos dominantes de esta publicación.
+                </Text>
+              </View>
             </View>
           </View>
 
           {/* Comentarios */}
-
-          <View className="mx-6 mt-10">
+          <View
+            ref={commentSectionRef}
+            className="mx-6 mt-10"
+          >
             <View className="mb-5 flex-row items-center justify-between">
               <Text className="font-['Lora-Italic'] text-[22px] text-ink">
                 Comentarios
@@ -702,24 +772,29 @@ export default function PostDetail() {
             </View>
 
             {/* Nuevo comentario */}
-
             <View className="flex-row items-center gap-2 rounded-2xl border border-line bg-white px-3 py-2">
               <TextInput
+                ref={commentInputRef}
                 value={commentText}
                 onChangeText={setCommentText}
+                onFocus={scrollToComments}
                 placeholder="Escribe algo..."
                 placeholderTextColor="#99938E"
                 multiline
                 maxLength={500}
                 editable={!sending}
-                className="min-h-10 flex-1 py-2 text-[13px] text-ink"
+                textAlignVertical="top"
+                className="min-h-10 max-h-[120px] flex-1 py-2 text-[13px] text-ink"
               />
 
               <Pressable
                 disabled={!commentText.trim() || sending}
                 onPress={async () => {
                   const success = await createComment(commentText);
-                  if (success) setCommentText('');
+
+                  if (success) {
+                    setCommentText('');
+                  }
                 }}
                 className={`rounded-full px-4 py-2 ${
                   commentText.trim() && !sending
@@ -734,7 +809,6 @@ export default function PostDetail() {
             </View>
 
             {/* Lista de comentarios */}
-
             <View className="mt-5 gap-4">
               {commentsLoading ? (
                 <ActivityIndicator color="#A81245" />
@@ -875,8 +949,10 @@ export default function PostDetail() {
             </View>
           </View>
 
+          {/* Pie */}
           <View className="mx-6 mt-10 items-center">
             <Ornament />
+
             <Text className="mt-3 text-[10px] font-semibold tracking-[0.25em] text-brand">
               HIBIRIO
             </Text>
@@ -885,7 +961,6 @@ export default function PostDetail() {
       </ScrollView>
 
       {/* Avisos */}
-
       {notice && (
         <Animated.View
           entering={FadeInDown.duration(220)}
@@ -917,7 +992,6 @@ export default function PostDetail() {
       )}
 
       {/* Reportar publicación */}
-
       <ReportModal
         visible={reportVisible}
         targetType="POST"
@@ -926,13 +1000,14 @@ export default function PostDetail() {
       />
 
       {/* Eliminar comentario */}
-
       <Modal
         visible={!!deletingCommentId}
         transparent
         animationType="fade"
         onRequestClose={() => {
-          if (!deleting) setDeletingCommentId(null);
+          if (!deleting) {
+            setDeletingCommentId(null);
+          }
         }}
       >
         <View className="flex-1 items-center justify-center bg-black/40 px-7">
