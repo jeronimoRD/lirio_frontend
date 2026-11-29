@@ -253,3 +253,13 @@ export async function deleteComment(
     'DELETE',
   );
 }
+
+export async function getPostsByUser(
+  userId: string,
+): Promise<Post[]> {
+  const data = await request<PostResponse[]>(
+    `/posts/user/${userId}`,
+  );
+
+  return data.map(toPost);
+}
