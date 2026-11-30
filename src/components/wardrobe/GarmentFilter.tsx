@@ -59,6 +59,7 @@ export default function GarmentFilter({
               data={pieces}
               keyExtractor={(post) => post.id}
               showsHorizontalScrollIndicator={false}
+              nestedScrollEnabled={true}
               contentContainerStyle={{ gap: 10 }}
               renderItem={({ item }) => {
                 const selected = item.id === selectedPostId;

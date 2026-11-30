@@ -134,6 +134,7 @@ export default function Home() {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                nestedScrollEnabled={true}
                 contentContainerClassName="gap-2 px-[18px] py-1"
               >
                 {filters.map((filter) => {

@@ -323,6 +323,7 @@ function GarmentRow({
         data={options}
         keyExtractor={(post) => post.id}
         showsHorizontalScrollIndicator={false}
+        nestedScrollEnabled={true}
         contentContainerStyle={{ gap: 10 }}
         renderItem={({ item }) => {
           const isSelected = item.id === selectedId;
