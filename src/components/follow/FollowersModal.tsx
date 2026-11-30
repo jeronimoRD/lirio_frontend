@@ -10,6 +10,7 @@ import {
     } from 'react-native';
     import { useSafeAreaInsets } from 'react-native-safe-area-context';
     import { Users, X } from 'lucide-react-native';
+    import { useRouter } from 'expo-router';
 
     import Avatar from '../Avatar';
     import type { Follower } from '../../api/follows';
@@ -30,15 +31,29 @@ import {
     elevation: 8,
     };
 
-    const FollowerRow = memo(function FollowerRow({ follower }: { follower: Follower }) {
+    const FollowerRow = memo(function FollowerRow({
+    follower,
+    onClose,
+}: {
+    follower: Follower;
+    onClose: () => void;
+}) {
+    const router = useRouter();
+
     return (
-        <View className="flex-row items-center gap-3 py-3">
+        <Pressable
+        onPress={() => {
+            onClose();
+            router.push({ pathname: '/user/[id]', params: { id: follower.id } });
+        }}
+        accessibilityLabel={`Ver perfil de ${follower.userName}`}
+        className="flex-row items-center gap-3 py-3 active:opacity-70">
         <Avatar name={follower.userName} uri={follower.avatarUrl} size={44} />
 
         <Text numberOfLines={1} className="flex-1 text-[15px] font-semibold text-ink">
             {follower.userName}
         </Text>
-        </View>
+        </Pressable>
     );
     });
 
@@ -92,7 +107,7 @@ import {
                 <FlatList
                 data={items}
                 keyExtractor={(item) => item.id}
-                renderItem={({ item }) => <FollowerRow follower={item} />}
+                renderItem={({ item }) => <FollowerRow follower={item} onClose={onClose} />}
                 onEndReached={loadMore}
                 onEndReachedThreshold={0.4}
                 initialNumToRender={10}

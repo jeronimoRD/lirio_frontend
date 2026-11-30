@@ -121,6 +121,8 @@ export default function Notifications() {
 
     if ((item.type === 'LIKE' || item.type === 'COMMENT') && item.postId) {
       router.push(`/${item.postId}`);
+    } else if (item.type === 'FOLLOW' && item.sender?.id) {
+      router.push({ pathname: '/user/[id]', params: { id: item.sender.id } });
     }
   };
 

@@ -177,6 +177,7 @@ export type NotificationType = 'LIKE' | 'FOLLOW' | 'COMMENT';
 
 /** Quién provocó la notificación, resuelto por el servidor al leerla. */
 export interface NotificationSender {
+  id: string;
   name: string;
   avatarUrl: string;
 }

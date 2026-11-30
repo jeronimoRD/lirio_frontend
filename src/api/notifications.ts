@@ -9,6 +9,7 @@ interface NotificationResponse {
   is_read: boolean;
   createdAt: string;
   sender?: {
+    id?: string;
     user_name?: string;
     avatar_url?: string;
   };
@@ -23,6 +24,7 @@ function toNotification(data: NotificationResponse): Notification {
     isRead: data.is_read,
     createdAt: data.createdAt,
     sender: {
+      id: data.sender?.id ?? '',
       name: data.sender?.user_name ?? 'Usuario',
       avatarUrl: data.sender?.avatar_url ?? '',
     },
