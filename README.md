@@ -1,132 +1,392 @@
 # Lirio & Hibisco — Frontend
 
-Aplicación móvil hecha con **Expo + React Native**, conectada a un backend propio con **Node.js/Express** y **MongoDB**.
+Aplicación móvil de moda y estilo personal desarrollada con **React Native, Expo y TypeScript**. Lirio & Hibisco permite explorar publicaciones de outfits, descubrir estilos, interactuar con la comunidad y gestionar contenido relacionado con prendas y combinaciones de ropa.
 
-Este proyecto está dividido en **dos repositorios separados**:
+El frontend se comunica con una API propia desarrollada con **NestJS**, que utiliza **MongoDB** como base de datos.
 
-| Repositorio | Qué contiene |
+El proyecto está organizado en dos repositorios independientes:
+
+| Repositorio | Descripción |
 |---|---|
-| [`lirio-Frontend`](https://github.com/jeronimoRD/lirio_frontend.git) *(este repo)* | La app (Expo) |
-| [`lirio_backend`](https://github.com/isatm/lirio_backend) | La API (Node + MongoDB) |
+| [lirio_frontend](https://github.com/jeronimoRD/lirio_frontend) | Aplicación móvil desarrollada con Expo y React Native. |
+| [lirio_backend](https://github.com/isatm/lirio_backend) | API REST y lógica del servidor desarrollada con NestJS y MongoDB. |
 
-Para correr el proyecto completo necesitás clonar **ambos** repositorios.
+Para ejecutar la aplicación completa en un entorno local es necesario clonar ambos repositorios.
+
+---
+
+## Tecnologías utilizadas
+
+### Frontend
+
+- **React Native:** desarrollo de la interfaz móvil.
+- **Expo:** entorno de desarrollo y ejecución de la aplicación.
+- **TypeScript:** tipado estático y organización del código.
+- **Expo Router:** navegación entre pantallas.
+- **NativeWind:** estilos mediante clases utilitarias.
+- **React Native Reanimated:** animaciones e interacciones.
+- **Lucide React Native:** iconografía.
+- **React Native Safe Area Context:** adaptación a las áreas seguras del dispositivo.
+
+### Backend
+
+- **Node.js:** entorno de ejecución.
+- **NestJS:** arquitectura y desarrollo de la API REST.
+- **MongoDB:** base de datos NoSQL.
+- **Mongoose:** modelado y acceso a los datos.
+- **JWT:** autenticación mediante tokens.
+- **Cloudinary:** almacenamiento y gestión de imágenes.
 
 ---
 
 ## Requisitos previos
 
-- [Node.js](https://nodejs.org/) 18 o superior, para evitar errores de versionamiento e incompatibilidad
-- [MongoDB](https://www.mongodb.com/try/download/community) corriendo localmente, o una URI de MongoDB Atlas
-- La app [Expo Go](https://expo.dev/go) instalada en tu celular (para probar rápido), **o** Android Studio si querés usar un emulador
-- Git (Git Bash o PowerShell, cualquiera de los dos sirve)
-- Una cuenta de GitHub con acceso a ambos repositorios
+Antes de comenzar, instala las siguientes herramientas:
+
+| Herramienta | Descripción |
+|---|---|
+| [Node.js](https://nodejs.org/) | Entorno de ejecución de JavaScript. Utiliza una versión compatible con los dos proyectos. |
+| [Git](https://git-scm.com/) | Para clonar y gestionar los repositorios. |
+| [MongoDB](https://www.mongodb.com/try/download/community) | Base de datos local o una instancia en MongoDB Atlas. |
+| [Expo Go](https://expo.dev/go) | Para ejecutar la aplicación en un dispositivo físico. |
+| [Android Studio](https://developer.android.com/studio) | Opcional, para utilizar un emulador Android. |
+| [Cloudinary](https://cloudinary.com/) | Servicio de almacenamiento de imágenes utilizado por el backend. |
+
+También necesitarás acceso a los dos repositorios de GitHub.
 
 ---
 
-## 1. Cloná el backend y levantalo
+## 1. Configuración del backend
+
+Primero, clona el repositorio del servidor:
 
 ```bash
 git clone https://github.com/isatm/lirio_backend.git
 cd lirio_backend
+```
+
+Instala las dependencias:
+
+```bash
 npm install
 ```
 
-Creá un archivo `.env` dentro de esta carpeta con:
+### Variables de entorno
+
+Crea un archivo llamado `.env` en la raíz del backend:
 
 ```dotenv
-MONGODB_URI=mongodb://usuario:contraseña@localhost:27017/nombre-de-tu-basededatos
-JWT_SECRET=una clave
+MONGODB_URI=mongodb://localhost:27017/nombre-de-tu-basededatos
+JWT_SECRET=tu_clave_secreta
 CLOUDINARY_CLOUD_NAME=tu-cloud-name
 CLOUDINARY_API_KEY=tu-api-key
 CLOUDINARY_API_SECRET=tu-api-secret
 ```
 
-| Variable | Qué es | Cómo conseguirla |
-|---|---|---|
-| `MONGODB_URI` | Cadena de conexión a tu base de datos MongoDB | Si usás MongoDB local: `mongodb://localhost:27017/nombre-db`. Si usás Atlas, la URI te la da el panel de Atlas. |
-| `JWT_SECRET` | Clave usada para firmar los tokens de autenticación | Cualquier string largo y aleatorio, o el que te haya pasado el desarrollador del backend. |
-| `CLOUDINARY_CLOUD_NAME` | Nombre de tu cuenta en Cloudinary | El dashboard de Cloudinary (tras crear cuenta gratis) lo muestra como "Cloud name". |
-| `CLOUDINARY_API_KEY` | Llave pública de la API de Cloudinary | Dashboard de Cloudinary → "API Key". |
-| `CLOUDINARY_API_SECRET` | Llave secreta de la API de Cloudinary | Dashboard de Cloudinary → "API Secret". Es secreto: no lo compartas ni lo subas a git. Se necesita para subir las imágenes de los posts. |
+Configura las variables según tu entorno:
 
-Corré el servidor:
+| Variable | Descripción |
+|---|---|
+| `MONGODB_URI` | Cadena de conexión a la base de datos MongoDB. |
+| `JWT_SECRET` | Clave secreta utilizada para firmar los tokens de autenticación. |
+| `CLOUDINARY_CLOUD_NAME` | Nombre de la cuenta de Cloudinary. |
+| `CLOUDINARY_API_KEY` | Clave pública de la API de Cloudinary. |
+| `CLOUDINARY_API_SECRET` | Clave privada de Cloudinary. |
+
+**¿Dónde obtener los valores?**
+
+- MongoDB local: puedes utilizar `mongodb://localhost:27017/nombre-de-tu-basededatos`.
+- MongoDB Atlas: copia la cadena de conexión desde el panel de tu proyecto.
+- JWT: genera una clave aleatoria, larga y segura.
+- Cloudinary: encuentra las credenciales en el Dashboard de tu cuenta.
+
+No compartas estas credenciales ni subas el archivo `.env` al repositorio.
+
+### Ejecutar el servidor
 
 ```bash
 npm run dev
 ```
 
-Por defecto debería quedar escuchando en `http://localhost:3000`. Dejá esta terminal abierta.
+El backend debería quedar disponible en:
+
+```text
+http://localhost:3000
+```
+
+Mantén abierta esta terminal mientras utilizas la aplicación.
+
+> Si el backend utiliza un puerto diferente, verifica su configuración y utiliza ese mismo puerto en el frontend.
 
 ---
 
-## 2. Cloná el frontend y levantalo
+## 2. Configuración del frontend
 
-En **otra terminal**:
+Abre una segunda terminal y clona el repositorio:
 
 ```bash
-git clone https://github.com/jeronimoRD/LirioHibisco-Frontend.git
-cd LirioHibisco-Frontend
+git clone https://github.com/jeronimoRD/lirio_frontend.git
+cd lirio_frontend
+```
+
+Instala las dependencias:
+
+```bash
 npm install
 ```
 
-Creá un archivo `.env` dentro de esta carpeta con:
+### Variables de entorno
+
+Crea un archivo `.env` en la raíz del frontend:
 
 ```dotenv
-EXPO_PUBLIC_API_URL=http://TU_IP_LOCAL:3000
+EXPO_PUBLIC_API_URL=http://localhost:3000
 ```
 
-### Cómo obtener `TU_IP_LOCAL` (importante, esto rompe muy seguido)
+Esta variable indica la dirección de la API con la que se comunicará la aplicación.
 
-El valor correcto de `EXPO_PUBLIC_API_URL` **depende de dónde estés probando la app**:
+**Importante:** la dirección depende del dispositivo o entorno desde el que ejecutes Expo.
 
-| Dónde corrés la app | Qué poner en `EXPO_PUBLIC_API_URL` |
+| Entorno | Valor de `EXPO_PUBLIC_API_URL` |
 |---|---|
-| **Navegador Web** (`npm run web`) | `http://localhost:3000` |
-| **Celular físico** con Expo Go (misma red WiFi que tu PC) | `http://TU_IP_LOCAL:3000` |
-| **Emulador de Android** | `http://10.2233.2323.2234:3000` (IP especial que Android usa para referirse a tu PC) |
+| Navegador web | `http://localhost:3000` |
+| Celular físico con Expo Go | `http://TU_IP_LOCAL:3000` |
+| Emulador Android de Android Studio | `http://10.0.2.2:3000` |
 
-Para conseguir tu IP local (necesaria para celular físico):
+### ¿Cómo obtener tu IP local?
 
-- **Windows:** abrí PowerShell y corré `ipconfig`. Buscá "Dirección IPv4" dentro de tu adaptador WiFi.
-- **Mac/Linux:** corré `ifconfig` en la terminal. Buscá `inet` dentro de tu interfaz de red activa (ej. `en0` en Mac).
+Si utilizas un celular físico, debes utilizar la dirección IPv4 de tu computador.
 
-Tu celular y tu PC tienen que estar conectados a la **misma red WiFi** para que esto funcione.
+**Windows:**
 
-Corré la app:
+```bash
+ipconfig
+```
+
+Busca la dirección IPv4 correspondiente al adaptador Wi-Fi.
+
+**macOS / Linux:**
+
+```bash
+ifconfig
+```
+
+Busca la dirección `inet` de la interfaz de red activa.
+
+Por ejemplo:
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://192.168.1.15:3000
+```
+
+La dirección es solo un ejemplo. Debes reemplazarla por la IP real de tu computador.
+
+Para que funcione la conexión desde un celular físico:
+
+- El computador y el celular deben estar conectados a la misma red Wi-Fi.
+- El backend debe estar ejecutándose.
+- El firewall debe permitir las conexiones al puerto del backend.
+- El servidor debe aceptar conexiones desde la red local.
+
+---
+
+## 3. Ejecutar la aplicación
+
+Una vez configuradas las variables de entorno, inicia Expo:
 
 ```bash
 npx expo start
 ```
 
-Desde ahí podés:
-- Apretar `w` para abrir en el navegador
-- Apretar `a` con un emulador Android ya prendido
-- Escanear el QR con la app Expo Go en tu celular
+Desde el menú de Expo puedes:
 
----
-
-## Scripts disponibles (frontend)
-
-| Comando | Qué hace |
+| Tecla | Acción |
 |---|---|
-| `npm start` / `npx expo start` | Levanta el servidor de desarrollo de Expo |
-| `npm run web` | Abre la app en el navegador |
-| `npm run android` | Compila y corre en un emulador/dispositivo Android conectado |
-| `npm run lint` | Corre ESLint + Prettier en modo chequeo |
-| `npm run format` | Corre ESLint + Prettier y corrige automáticamente lo que puede |
+| `w` | Ejecutar la aplicación en el navegador. |
+| `a` | Abrir la aplicación en un emulador Android conectado. |
+| `r` | Recargar la aplicación. |
+| `Ctrl + C` | Detener el servidor de desarrollo. |
+
+También puedes escanear el código QR desde Expo Go para ejecutar la aplicación en tu celular.
+
+### Limpiar la caché de Expo
+
+Si tienes problemas con Metro, dependencias o cambios que no se reflejan, puedes iniciar Expo limpiando la caché:
+
+```bash
+npx expo start --clear
+```
+
+Si quieres utilizar Expo Go explícitamente:
+
+```bash
+npx expo start --go --clear
+```
 
 ---
 
-## Problemas comunes
+## 4. Scripts disponibles
 
-**"No se pudo conectar con el backend" / respuesta vacía al hacer login:**
-Casi siempre es `EXPO_PUBLIC_API_URL` mal seteado para la plataforma donde estás probando, o el backend no está corriendo. Revisá la tabla de la sección 2 y confirmá que la terminal del backend siga abierta.
+Los siguientes comandos corresponden al frontend:
 
-**Errores de versión al abrir con Expo Go:**
-Corré `npx expo install --check` para ver qué paquetes no coinciden con el SDK del proyecto, y `npx expo-doctor` para un diagnóstico más completo.
+| Comando | Descripción |
+|---|---|
+| `npm start` | Inicia el servidor de desarrollo de Expo. |
+| `npx expo start` | Inicia Expo. |
+| `npm run web` | Ejecuta la aplicación en el navegador, si está configurado en `package.json`. |
+| `npm run android` | Ejecuta la aplicación en Android, si está configurado en `package.json`. |
+| `npm run lint` | Ejecuta las comprobaciones de ESLint y Prettier, según la configuración del proyecto. |
+| `npm run format` | Aplica el formato y las correcciones automáticas disponibles, según la configuración del proyecto. |
 
-**Cambios en variables de entorno no se reflejan:**
-Las variables `EXPO_PUBLIC_*` se leen al arrancar el bundler, no en caliente. Cortá el servidor (`Ctrl+C`) y volvé a correr `npx expo start --clear`.
+Los scripts disponibles pueden consultarse directamente en `package.json`.
 
-**El proyecto no levanta después de instalar dependencias nuevas:**
-Probá `npx expo start --clear` para limpiar la caché de Metro.
+---
+
+## 5. Estructura general del proyecto
+
+El frontend está organizado por responsabilidades para facilitar el mantenimiento y la reutilización del código.
+
+```text
+lirio_frontend/
+│
+├── app/                    # Pantallas y navegación de Expo Router
+│
+├── components/             # Componentes reutilizables de la interfaz
+│   ├── LiquidGlass/        # Componentes visuales y superficies
+│   ├── follow/             # Componentes relacionados con seguidores
+│   └── ...
+│
+├── constants/              # Constantes y configuración visual
+│
+├── hooks/                  # Hooks personalizados
+│   ├── general/
+│   └── upload/
+│
+├── api/                    # Comunicación con los endpoints del backend
+│
+├── session/                # Contexto y estado de sesión
+│
+├── garment-types/          # Contexto y gestión de tipos de prendas
+│
+├── likes/                  # Lógica relacionada con los likes
+│
+├── types/                  # Tipos e interfaces de TypeScript
+│
+├── utils/                  # Funciones auxiliares
+│
+├── assets/                 # Recursos gráficos y tipografías
+│
+├── .env                    # Variables de entorno locales
+├── package.json            # Dependencias y scripts
+└── ...
+```
+
+La estructura puede contener directorios adicionales según los módulos y funcionalidades implementados.
+
+---
+
+## 6. Funcionalidades de la aplicación
+
+Lirio & Hibisco está orientado a la exploración de moda, la publicación de outfits y la interacción entre usuarios.
+
+Entre sus funcionalidades se encuentran:
+
+- **Publicaciones:** visualización de outfits y contenido de la comunidad.
+- **Detalle de publicaciones:** fotografías, información del outfit, autor y descripción.
+- **Paletas de colores:** visualización de los tonos dominantes asociados a una publicación.
+- **Interacciones:** likes y comentarios.
+- **Gestión de comentarios:** creación, edición y eliminación de comentarios propios.
+- **Guardados:** posibilidad de guardar publicaciones para consultarlas posteriormente.
+- **Perfiles y seguimiento:** interacción con otros usuarios mediante el sistema de seguimiento.
+- **Prendas y estilos:** organización y exploración de categorías relacionadas con la moda.
+- **Notificaciones:** acceso a la experiencia de notificaciones de la aplicación.
+- **Reportes:** herramientas para reportar contenido.
+
+La disponibilidad de cada funcionalidad depende de la autenticación y de la comunicación correcta con el backend.
+
+---
+
+## 7. Solución de problemas comunes
+
+### No se puede conectar con el backend
+
+Comprueba lo siguiente:
+
+1. Que el servidor NestJS esté ejecutándose.
+2. Que MongoDB esté disponible.
+3. Que `EXPO_PUBLIC_API_URL` tenga la dirección correcta.
+4. Que el celular y el computador estén en la misma red Wi-Fi, si utilizas Expo Go.
+5. Que el firewall no esté bloqueando el puerto del servidor.
+
+### La aplicación no refleja los cambios
+
+Detén Expo con `Ctrl + C` y ejecuta:
+
+```bash
+npx expo start --clear
+```
+
+### Los cambios en `.env` no se actualizan
+
+Las variables `EXPO_PUBLIC_*` se incorporan durante el proceso de inicio de Expo.
+
+Después de modificarlas, reinicia el servidor:
+
+```bash
+npx expo start --clear
+```
+
+### Problemas de compatibilidad entre dependencias
+
+Ejecuta:
+
+```bash
+npx expo install --check
+```
+
+Para revisar el estado general del proyecto:
+
+```bash
+npx expo-doctor
+```
+
+### Problemas con Expo Go
+
+Verifica que la versión de Expo Go sea compatible con el SDK utilizado por el proyecto. También puedes consultar los diagnósticos de `expo-doctor`.
+
+### Errores de autenticación
+
+Comprueba que:
+
+- El backend esté activo.
+- Las credenciales sean correctas.
+- `JWT_SECRET` esté configurado.
+- La API esté respondiendo correctamente.
+
+---
+
+## 8. Seguridad y buenas prácticas
+
+Para mantener el proyecto seguro y facilitar su colaboración:
+
+- No subas archivos `.env` a GitHub.
+- No publiques claves privadas ni credenciales de servicios externos.
+- Utiliza variables de entorno para las configuraciones sensibles.
+- Mantén sincronizadas las versiones de dependencias con el SDK de Expo.
+- Evita modificar contratos de la API sin coordinar los cambios con el backend.
+- Ejecuta las comprobaciones de TypeScript y lint antes de integrar cambios.
+- Trabaja con ramas independientes para desarrollar nuevas funcionalidades.
+
+---
+
+## 9. Repositorios
+
+**Frontend:**  
+https://github.com/jeronimoRD/lirio_frontend
+
+**Backend:**  
+https://github.com/isatm/lirio_backend
+
+---
+
+*Lirio & Hibisco — Un espacio para explorar, compartir y expresar el estilo personal.*

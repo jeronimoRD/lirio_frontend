@@ -18,6 +18,22 @@ interface MessageResponse {
   message: string;
 }
 
+export interface PublicProfile {
+  id: string;
+  user_name: string;
+  bio?: string;
+  avatar_url?: string;
+  banner_url?: string;
+}
+
+interface PublicProfileResponse {
+  _id: string;
+  user_name: string;
+  bio?: string;
+  avatar_url?: string;
+  banner_url?: string;
+}
+
 function toUser(data: UserResponse): User {
   return {
     id: data._id,
@@ -137,4 +153,20 @@ export async function updatePassword(newPassword: string): Promise<void> {
 
 export async function deleteAccount(): Promise<void> {
   await request<MessageResponse>('/users/me', undefined, 'DELETE');
+}
+
+export async function getPublicProfile(
+  userId: string,
+): Promise<PublicProfile> {
+  const data = await request<PublicProfileResponse>(
+    `/users/${userId}/profile`,
+  );
+
+  return {
+    id: data._id,
+    user_name: data.user_name,
+    bio: data.bio,
+    avatar_url: data.avatar_url,
+    banner_url: data.banner_url,
+  };
 }

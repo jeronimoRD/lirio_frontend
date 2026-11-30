@@ -14,6 +14,7 @@ interface PostResponse {
   liked_by?: string[];
   saved_by?: string[];
   garment_type_id?: string;
+  color_palette?: string[];
 }
 interface CommentResponse {
   _id: string;
@@ -32,9 +33,26 @@ export interface PostComment {
   userId: string;
   content: string;
   createdAt?: string;
-  user_name?: string;
-  avatar_url?: string;
+  userName?: string;
+  avatarUrl?: string;
   updatedAt?: string;
+}
+
+/** Paleta neutra de la marca cuando el post no trae colores extraídos. */
+const FALLBACK_PALETTE: [string, string, string] = [
+  '#A09B95',
+  '#DCC7A8',
+  '#FCFAF8',
+];
+
+function toPalette(values?: string[]): [string, string, string] {
+  const clean = (values ?? []).filter((value) => !!value);
+
+  return [
+    clean[0] ?? FALLBACK_PALETTE[0],
+    clean[1] ?? FALLBACK_PALETTE[1],
+    clean[2] ?? FALLBACK_PALETTE[2],
+  ];
 }
 
 function toPost(data: PostResponse): Post {
@@ -52,6 +70,7 @@ function toPost(data: PostResponse): Post {
     likedBy: likedBy,
     savedBy: savedBy,
     garmentTypeId: data.garment_type_id,
+    colorPalette: toPalette(data.color_palette),
   };
 }
 
@@ -183,8 +202,8 @@ export async function getComments(
     content: comment.content,
     createdAt: comment.createdAt,
     updatedAt: comment.updatedAt,
-    user_name: comment.user_name,
-    avatar_url: comment.avatar_url,
+    userName: comment.user_name,
+    avatarUrl: comment.avatar_url,
   }));
 }
 
@@ -206,8 +225,8 @@ export async function addComment(
     userId: data.comment.user_id,
     content: data.comment.content,
     createdAt: data.comment.createdAt,
-    user_name: data.comment.user_name,
-    avatar_url: data.comment.avatar_url,
+    userName: data.comment.user_name,
+    avatarUrl: data.comment.avatar_url,
     updatedAt: data.comment.updatedAt,
   };
 }
@@ -233,4 +252,14 @@ export async function deleteComment(
     undefined,
     'DELETE',
   );
+}
+
+export async function getPostsByUser(
+  userId: string,
+): Promise<Post[]> {
+  const data = await request<PostResponse[]>(
+    `/posts/user/${userId}`,
+  );
+
+  return data.map(toPost);
 }

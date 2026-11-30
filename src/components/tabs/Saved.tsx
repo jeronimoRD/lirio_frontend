@@ -8,26 +8,24 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
 import { useRouter } from 'expo-router';
 import {
   ArrowRight,
   Plus,
   Search,
   Shirt,
-  Sparkles,
   X,
 } from 'lucide-react-native';
-import { useTabBarClearance } from '../LiquidGlass/TabBarClearance';
 
+import { useTabBarClearance } from '../LiquidGlass/TabBarClearance';
 import ConfirmModal from '../ConfirmModal';
 import ScreenHeader from '../ScreenHeader';
 import OutfitCard from '../outfits/OutfitCard';
 import GarmentFilter from '../wardrobe/GarmentFilter';
 import { useWardrobe } from '../../hooks/tabs/useWardrobe';
 
-const COLORS = {
-  burgundy: '#A81245',
-};
+const BURGUNDY = '#A81245';
 
 export default function Favorites() {
   const {
@@ -53,15 +51,16 @@ export default function Favorites() {
   const router = useRouter();
   const clearance = useTabBarClearance();
 
+  const [focused, setFocused] = useState(false);
+
   const goExplore = () => {
     router.replace('/(tabs)/explore');
   };
 
-  const [focused, setFocused] = useState(false);
-
   const showSpinner = loading && totalOutfits === 0;
   const filtering = !!garmentTypeId || query.trim().length > 0;
-  const showGarmentFilter = focused || query.length > 0 || !!garmentTypeId;
+  const showGarmentFilter =
+    focused || query.length > 0 || !!garmentTypeId;
 
   return (
     <View className="flex-1 bg-screen">
@@ -73,16 +72,18 @@ export default function Favorites() {
         updateCellsBatchingPeriod={50}
         windowSize={7}
         keyExtractor={(outfit) => outfit.id}
-        columnWrapperStyle={{ gap: 16 }}
+        columnWrapperStyle={{
+          gap: 14,
+          paddingHorizontal: 18,
+          alignItems: 'flex-start',
+        }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingHorizontal: 18,
           paddingBottom: clearance,
-          gap: 16,
         }}
-        renderItem={({ item }) => (
-          <View className="flex-1">
+        renderItem={({ item, index }) => (
+          <View className="flex-1 pb-6">
             <OutfitCard
               outfit={item}
               onEdit={() => editOutfit(item)}
@@ -94,86 +95,71 @@ export default function Favorites() {
           <View>
             <ScreenHeader title="Mi vestidor" />
 
-            {/* Cabecera editorial */}
-            <View className="mb-7 mt-4">
-              <View className="flex-row items-start justify-between">
-                <View className="flex-1 pr-3">
-                  <Text className="font-['Lora-Italic'] text-[30px] leading-[38px] text-ink">
-                    Tu estilo
-                  </Text>
-                </View>
+            {/* Encabezado */}
+            <View className="px-[18px] pb-5 pt-5">
+              <Text className="font-['Lora-Italic'] text-[29px] leading-[36px] text-ink">
+                Tu colección.
+              </Text>
 
-                <View className="h-12 w-12 items-center justify-center rounded-full border border-line bg-white">
-                  <Shirt
-                    size={22}
-                    color={COLORS.burgundy}
-                    strokeWidth={1.4}
+              <View className="mt-2 flex-row items-center justify-between">
+                <Text className="text-[12px] text-ink-muted">
+                  Tus outfits guardados
+                </Text>
+
+                <Text className="text-[12px] font-semibold text-brand">
+                  {totalOutfits} {totalOutfits === 1 ? 'outfit' : 'outfits'}
+                </Text>
+              </View>
+            </View>
+
+            {/* Búsqueda y creación */}
+            <View className="gap-3 px-[18px] pb-5">
+              <View className="flex-row items-center gap-3">
+                <View
+                  className={`h-[48px] flex-1 flex-row items-center gap-2 rounded-full border bg-white px-4 ${
+                    focused ? 'border-brand' : 'border-line'
+                  }`}
+                >
+                  <Search size={17} color="#A09B95" />
+
+                  <TextInput
+                    value={query}
+                    onChangeText={setQuery}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                    placeholder="Buscar outfits..."
+                    placeholderTextColor="#A09B95"
+                    className="flex-1 text-[13px] text-ink"
+                    autoCapitalize="none"
+                    returnKeyType="search"
                   />
+
+                  {query.length > 0 && (
+                    <Pressable
+                      onPress={() => setQuery('')}
+                      hitSlop={8}
+                      accessibilityLabel="Limpiar búsqueda"
+                    >
+                      <X size={16} color="#A09B95" />
+                    </Pressable>
+                  )}
                 </View>
-              </View>
 
-              <View className="mt-5 flex-row items-center gap-2">
-                <View className="h-px w-7 bg-beige" />
-                <View className="h-1 w-1 rounded-full bg-brand" />
-                <View className="h-px w-7 bg-beige" />
-
-                <Text className="text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-secondary">
-                  HIBIRIO · MI ROPERO
-                </Text>
-
-                <View className="h-px flex-1 bg-line" />
-              </View>
-            </View>
-
-            {/* Colección de outfits */}
-            <View className="flex-row items-end justify-between gap-3">
-              <View className="flex-1">
-                <Text className="text-[9px] font-semibold uppercase tracking-[0.18em] text-brand">
-                  Tu colección
-                </Text>
-
-                <Text className="mt-1 font-['Lora-Italic'] text-[22px] text-ink">
-                  Outfits que has armado
-                </Text>
-              </View>
-
-              <Pressable
-                onPress={() => router.push('/outfit/new')}
-                accessibilityRole="button"
-                accessibilityLabel="Crear outfit"
-                className="min-h-[48px] flex-row items-center gap-1.5 rounded-full bg-brand px-4 active:opacity-80">
-                <Plus size={16} color="#FFFFFF" />
-                <Text className="text-[12px] font-semibold text-white">Crear outfit</Text>
-              </Pressable>
-            </View>
-
-            <View className="mt-5 gap-4">
-              <View
-                className="h-[50px] flex-row items-center gap-2 rounded-full border border-line bg-white px-4"
-                style={focused ? { borderColor: COLORS.burgundy } : undefined}>
-                <Search size={18} color="#A09B95" />
-
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  onFocus={() => setFocused(true)}
-                  onBlur={() => setFocused(false)}
-                  placeholder="Buscar outfits por nombre..."
-                  placeholderTextColor="#A09B95"
-                  className="flex-1 text-sm text-ink"
-                  autoCapitalize="none"
-                  returnKeyType="search"
-                />
-
-                {query.length > 0 && (
-                  <Pressable
-                    onPress={() => setQuery('')}
-                    hitSlop={8}
-                    accessibilityLabel="Limpiar búsqueda"
-                  >
-                    <X size={16} color="#A09B95" />
-                  </Pressable>
-                )}
+                <Pressable
+                  onPress={() => router.push('/outfit/new')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Crear outfit"
+                  className="h-[48px] w-[48px] items-center justify-center rounded-full bg-brand active:opacity-80"
+                  style={{
+                    shadowColor: BURGUNDY,
+                    shadowOffset: { width: 0, height: 3 },
+                    shadowOpacity: 0.16,
+                    shadowRadius: 6,
+                    elevation: 2,
+                  }}
+                >
+                  <Plus size={21} color="#FFFFFF" />
+                </Pressable>
               </View>
 
               {showGarmentFilter && (
@@ -185,76 +171,85 @@ export default function Favorites() {
                   onSelectPiece={togglePiece}
                 />
               )}
+
+              {!!error && (
+                <View className="rounded-2xl border border-brand-line bg-brand-tint p-4">
+                  <Text className="text-[12px] leading-5 text-brand">
+                    {error}
+                  </Text>
+                </View>
+              )}
             </View>
 
-            {!!error && (
-              <View className="mt-4 rounded-card border border-brand-line bg-brand-tint p-5">
-                <Text className="text-[13px] leading-5 text-brand">
-                  {error}
+            {/* Título de publicaciones */}
+            {outfits.length > 0 && (
+              <View className="mb-4 flex-row items-center justify-between px-[18px]">
+                <Text className="font-['Lora-Italic'] text-[21px] text-ink">
+                  Mis combinaciones
                 </Text>
+
+                <View className="h-[1px] flex-1 ml-4 bg-line" />
               </View>
             )}
           </View>
         }
         ListFooterComponent={
-          <View>
-            {showSpinner && (
-              <View className="items-center py-12">
-                <ActivityIndicator color={COLORS.burgundy} />
-
-                <Text className="mt-3 font-['Lora-Italic'] text-[15px] text-ink-secondary">
-                  Cargando tu ropero…
-                </Text>
-              </View>
-            )}
-
+          <View className="px-[18px]">
             {!loading && !error && filtering && outfits.length === 0 && totalOutfits > 0 && (
-              <View className="items-center rounded-[22px] border border-line bg-white px-6 py-9">
-                <Text className="text-center font-['Lora-Italic'] text-[20px] text-ink">
-                  Ningún outfit coincide.
+              <View className="items-center rounded-[18px] border border-line bg-white px-6 py-9">
+                <Text className="font-['Lora-Italic'] text-[20px] text-ink">
+                  Sin resultados
                 </Text>
 
-                <Text className="mt-2 text-center text-[12px] leading-5 text-ink-secondary">
-                  Prueba con otra prenda o cambia el nombre de la búsqueda.
+                <Text className="mt-2 text-center text-[12px] text-ink-muted">
+                  Prueba con otra búsqueda o filtro.
                 </Text>
               </View>
             )}
 
             {!loading && !error && totalOutfits === 0 && (
-              <View className="items-center rounded-[22px] border border-line bg-white px-6 py-9">
-                <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-icon-well">
-                  <Sparkles
-                    size={25}
-                    color={COLORS.burgundy}
+              <View className="items-center rounded-[20px] border border-line bg-white px-6 py-10">
+                <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-icon-well">
+                  <Shirt
+                    size={23}
+                    color={BURGUNDY}
                     strokeWidth={1.4}
                   />
                 </View>
 
-                <Text className="text-center font-['Lora-Italic'] text-[22px] text-ink">
-                  Tu primer outfit está por nacer.
+                <Text className="text-center font-['Lora-Italic'] text-[21px] text-ink">
+                  Tu colección comienza aquí
                 </Text>
 
-                <Text className="mt-2 text-center text-[12px] leading-5 text-ink-secondary">
-                  Todavía no tienes outfits en tu ropero.
+                <Text className="mt-2 text-center text-[12px] text-ink-muted">
+                  Guarda tu primer outfit.
                 </Text>
+
+                <Pressable
+                  onPress={() => router.push('/outfit/new')}
+                  accessibilityRole="button"
+                  className="mt-5 min-h-[43px] flex-row items-center justify-center gap-2 rounded-full bg-brand px-5"
+                >
+                  <Plus size={15} color="#FFFFFF" />
+
+                  <Text className="text-[12px] font-semibold text-white">
+                    Crear outfit
+                  </Text>
+                </Pressable>
               </View>
             )}
 
-            {/* Acceso a explorar */}
             <Pressable
               onPress={goExplore}
               accessibilityRole="button"
-              className="mt-7 min-h-[52px] flex-row items-center justify-center gap-2 rounded-full bg-brand px-5 active:opacity-80">
-              <Text className="text-[12px] font-semibold tracking-[0.04em] text-white">
-                Explorar más outfits
+              className="mb-5 mt-5 min-h-[47px] flex-row items-center justify-center gap-2 rounded-full border border-line bg-white px-5 active:opacity-80"
+            >
+              <Text className="text-[12px] font-semibold text-brand">
+                Explorar outfits
               </Text>
 
-              <ArrowRight size={16} color="#FFFFFF" />
+              <ArrowRight size={16} color={BURGUNDY} />
             </Pressable>
-
-            <Text className="mt-4 text-center text-[10px] leading-4 text-ink-muted">
-              Tu estilo, tus reglas. Hibirio te acompaña.
-            </Text>
           </View>
         }
       />

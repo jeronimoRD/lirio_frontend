@@ -1,15 +1,21 @@
+
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Text,
-  View,
   TextInput,
+  type TextInputInstance,
+  View,
+  type ViewInstance,
   Modal,
 } from 'react-native';
+
 import Animated, {
+  FadeIn,
   FadeInDown,
   FadeOutDown,
   useAnimatedStyle,
@@ -19,23 +25,37 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Bookmark, Flag, Heart, Sparkles } from 'lucide-react-native';
+
+import {
+  ArrowLeft,
+  Bookmark,
+  Flag,
+  Heart,
+  MessageCircle,
+  MoreVertical,
+} from 'lucide-react-native';
+
 import ReportModal from '../ReportModal';
 import FollowButton from '../follow/FollowButton';
 import GlassIconButton from '@/components/LiquidGlass/GlassIconButton';
 import GlassSurface from '@/components/LiquidGlass/GlassSurface';
 import Avatar from '../Avatar';
+
 import { colors, glass } from '@/constants/theme';
 import { formatLikeCount } from '../../utils/format';
+
 import { usePostDetail } from '../../hooks/upload/usePostDetail';
 import { toggleSave as toggleSaveApi } from '../../api/posts';
 import { useGarmentTypes } from '../../garment-types/context';
 import { useSession } from '../../session/context';
 import { usePostComments } from '../../hooks/upload/usePostComments';
-
+import { useKeyboardScroll } from '@/hooks/general/useKeyboardInset';
+import { router, useRouter } from 'expo-router';
 
 const SWATCH_COLORS = ['#DCC7A8', '#A81245', '#3D6B52'];
+
 const DOUBLE_TAP_MS = 300;
 const DEFAULT_RATIO = 4 / 5;
 const MIN_RATIO = 0.66;
@@ -43,43 +63,88 @@ const MAX_RATIO = 1.08;
 
 const imageShadow = {
   shadowColor: '#292724',
-  shadowOffset: { width: 0, height: 10 },
-  shadowRadius: 22,
-  shadowOpacity: 0.13,
-  elevation: 6,
+  shadowOffset: { width: 0, height: 8 },
+  shadowRadius: 18,
+  shadowOpacity: 0.12,
+  elevation: 5,
 };
+
+/** Luminancia relativa W3C: 0 es negro y 1 es blanco. */
+function luminanceOf(hex: string): number {
+  const channels = [1, 3, 5].map((offset) => {
+    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+
+    return value <= 0.03928
+      ? value / 12.92
+      : ((value + 0.055) / 1.055) ** 2.4;
+  });
+
+  return (
+    0.2126 * channels[0] +
+    0.7152 * channels[1] +
+    0.0722 * channels[2]
+  );
+}
+
+/** Decide si el texto encima de un color debe ser oscuro. */
+function isLight(hex: string): boolean {
+  return luminanceOf(hex) > 0.5;
+}
 
 function Ornament() {
   return (
     <View
       className="flex-row items-center gap-1.5"
       accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants">
-      <View className="h-px w-8 bg-beige" />
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View className="h-px w-5 bg-beige" />
       <View className="h-1 w-1 rounded-full bg-brand" />
-      <View className="h-px w-8 bg-beige" />
+      <View className="h-px w-5 bg-beige" />
     </View>
   );
 }
 
-// Estado de carga inicial, mientras se obtiene la información del post. Es hermosoooo
 function LoadingState() {
   return (
-    <View className="flex-1 items-center justify-center bg-screen px-8">
-      <View className="mb-6 h-16 w-16 items-center justify-center rounded-full border border-line bg-white">
-        <Sparkles size={23} color="#A81245" strokeWidth={1.5} />
-      </View>
+    <View className="flex-1 items-center justify-center bg-screen">
       <ActivityIndicator color="#A81245" size="small" />
-      <Text className="mt-4 font-['Lora-Italic'] text-[19px] text-ink-secondary">
-        Preparando el atuendo…
+
+      <Text className="mt-4 font-['Lora-Italic'] text-lg text-ink-secondary">
+        Preparando…
       </Text>
-      <View className="mt-4 h-px w-12 bg-beige" />
     </View>
   );
 }
 
 export default function PostDetail() {
   const { labelOf } = useGarmentTypes();
+  const { user: me } = useSession();
+  const insets = useSafeAreaInsets();
+
+  // Referencias y ajuste del teclado
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const contentRef = useRef<ViewInstance>(null);
+  const commentSectionRef = useRef<ViewInstance>(null);
+  const commentInputRef = useRef<TextInputInstance>(null);
+
+  const { inset, scrollProps } = useKeyboardScroll(scrollRef);
+
+  const scrollToComments = () => {
+    if (!commentSectionRef.current || !contentRef.current) return;
+
+    commentSectionRef.current.measureLayout(
+      contentRef.current,
+      (_x, y) => {
+        scrollRef.current?.scrollTo({
+          y: Math.max(0, y - 24),
+          animated: true,
+        });
+      },
+      () => {},
+    );
+  };
+
   const {
     post,
     styleNames,
@@ -95,59 +160,66 @@ export default function PostDetail() {
     openReport,
     closeReport,
   } = usePostDetail();
-  const { user: me } = useSession();
-  const insets = useSafeAreaInsets();
-  
+
   const {
-  comments,
-  loading: commentsLoading,
-  sending,
-  error: commentsError,
-  createComment,
-  editComment,
-  removeComment,
-} = usePostComments(post?.id ?? '');
-const [commentText, setCommentText] = useState('');
-const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
-const [editingText, setEditingText] = useState('');
-const [savingEdit, setSavingEdit] = useState(false);
-const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
-const [deleting, setDeleting] = useState(false);
+    comments,
+    loading: commentsLoading,
+    sending,
+    error: commentsError,
+    createComment,
+    editComment,
+    removeComment,
+  } = usePostComments(post?.id ?? '');
 
-const handleEditComment = async () => {
-  if (!editingCommentId || !editingText.trim() || savingEdit) return;
+  // Comentarios
+  const [commentText, setCommentText] = useState('');
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [menuCommentId, setMenuCommentId] = useState<string | null>(null);
 
-  setSavingEdit(true);
+  const sortedComments = [
+    ...comments.filter((comment) => comment.userId === me?.id),
+    ...comments.filter((comment) => comment.userId !== me?.id),
+  ];
 
-  const success = await editComment(editingCommentId, editingText);
+  const handleEditComment = async () => {
+    if (!editingCommentId || !editingText.trim() || savingEdit) return;
 
-  if (success) {
-    setEditingCommentId(null);
-    setEditingText('');
-  }
+    setSavingEdit(true);
 
-  setSavingEdit(false);
-};
+    const success = await editComment(editingCommentId, editingText);
 
-const handleDeleteComment = async () => {
-  if (!deletingCommentId || deleting) return;
+    if (success) {
+      setEditingCommentId(null);
+      setEditingText('');
+    }
 
-  setDeleting(true);
+    setSavingEdit(false);
+  };
 
-  const success = await removeComment(deletingCommentId);
+  const handleDeleteComment = async () => {
+    if (!deletingCommentId || deleting) return;
 
-  if (success) {
-    setDeletingCommentId(null);
-  }
+    setDeleting(true);
 
-  setDeleting(false);
-};
+    const success = await removeComment(deletingCommentId);
+
+    if (success) {
+      setDeletingCommentId(null);
+    }
+
+    setDeleting(false);
+  };
+
+  // Guardados
   const serverSaved = !!(
     post?.isSavedByMe ??
     (post?.savedBy && me ? post.savedBy.includes(me.id) : false)
   );
 
-  // Estado optimista de guardado, sincronizado con el servidor.
   const [saved, setSaved] = useState(serverSaved);
   const savingRef = useRef(false);
 
@@ -157,7 +229,7 @@ const handleDeleteComment = async () => {
     }
   }, [serverSaved, post?.id]);
 
-  // Aviso discreto para confirmar acciones y comunicar errores.
+  // Avisos
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -173,14 +245,13 @@ const handleDeleteComment = async () => {
     }, 2400);
   };
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    return () => {
       if (noticeTimer.current) {
         clearTimeout(noticeTimer.current);
       }
-    },
-    [],
-  );
+    };
+  }, []);
 
   const handleToggleSave = async () => {
     if (!post) return;
@@ -193,14 +264,15 @@ const handleDeleteComment = async () => {
     if (savingRef.current) return;
 
     savingRef.current = true;
-    const previousSaved = saved;
 
+    const previousSaved = saved;
     setSaved(!previousSaved);
 
     try {
       const response = await toggleSaveApi(post.id);
 
       setSaved(response.saved);
+
       showNotice(
         response.saved
           ? 'Publicación guardada'
@@ -214,25 +286,25 @@ const handleDeleteComment = async () => {
     }
   };
 
-
-  // Respeta, en lo posible, la proporción original de la fotografía.
+  // Imagen
   const [ratio, setRatio] = useState(DEFAULT_RATIO);
   const imageUri = post?.image;
 
   useEffect(() => {
     if (!imageUri) return;
+
     let active = true;
 
     Image.getSize(
       imageUri,
       (width, height) => {
         if (active && width > 0 && height > 0) {
-          setRatio(Math.min(MAX_RATIO, Math.max(MIN_RATIO, width / height)));
+          setRatio(
+            Math.min(MAX_RATIO, Math.max(MIN_RATIO, width / height)),
+          );
         }
       },
-      () => {
-        // Se conserva la proporción editorial por defecto si no puede medirse.
-      },
+      () => {},
     );
 
     return () => {
@@ -240,7 +312,7 @@ const handleDeleteComment = async () => {
     };
   }, [imageUri]);
 
-  // Doble toque y corazón animado.
+  // Animaciones de likes
   const lastTapRef = useRef<number>(0);
   const heartScale = useSharedValue(0.55);
   const heartOpacity = useSharedValue(0);
@@ -257,13 +329,18 @@ const handleDeleteComment = async () => {
 
   const playHeart = () => {
     heartScale.value = 0.55;
+
     heartOpacity.value = withSequence(
       withTiming(1, { duration: 100 }),
       withDelay(520, withTiming(0, { duration: 300 })),
     );
+
     heartScale.value = withSequence(
       withSpring(1.08, { damping: 7, stiffness: 180 }),
-      withDelay(560, withSpring(0.85, { damping: 12, stiffness: 150 })),
+      withDelay(
+        560,
+        withSpring(0.85, { damping: 12, stiffness: 150 }),
+      ),
     );
   };
 
@@ -282,6 +359,7 @@ const handleDeleteComment = async () => {
         bumpLike();
         toggleLike();
       }
+
       playHeart();
     }
 
@@ -290,6 +368,7 @@ const handleDeleteComment = async () => {
 
   const handleLikePress = () => {
     if (!liked) bumpLike();
+
     toggleLike();
   };
 
@@ -299,106 +378,151 @@ const handleDeleteComment = async () => {
     return (
       <View
         className="flex-1 items-center justify-center bg-screen px-8"
-        style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        style={{
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        }}
+      >
         <Pressable
           onPress={goBack}
           accessibilityRole="button"
           accessibilityLabel="Volver"
-          hitSlop={12}
           className="absolute left-5 h-11 w-11 items-center justify-center rounded-full border border-line bg-white"
-          style={{ top: insets.top + 8 }}>
+          style={{ top: insets.top + 8 }}
+        >
           <ArrowLeft size={19} color="#292724" />
         </Pressable>
 
         <Ornament />
-        <Text className="mt-6 text-center font-['Lora-Italic'] text-[29px] leading-[37px] text-brand">
+
+        <Text className="mt-6 text-center font-['Lora-Italic'] text-[27px] text-brand">
           Este look no está disponible
         </Text>
-        <Text className="mt-3 max-w-[290px] text-center text-[14px] leading-6 text-ink-secondary">
-          Puede que la publicación ya no exista o que haya ocurrido un problema de conexión.
-        </Text>
+
         <Pressable
           onPress={goBack}
-          accessibilityRole="button"
-          className="mt-8 min-h-12 items-center justify-center rounded-full bg-brand px-9 active:opacity-80">
-          <Text className="text-sm font-semibold text-white">Volver a explorar</Text>
+          className="mt-8 min-h-12 items-center justify-center rounded-full bg-brand px-9"
+        >
+          <Text className="text-sm font-semibold text-white">
+            Volver
+          </Text>
         </Pressable>
       </View>
     );
   }
 
+  // Paleta visual propia de la publicación.
+  // Si no hay colores disponibles, utiliza la paleta de respaldo.
+  const palette =
+    post.colorPalette?.length
+      ? post.colorPalette
+      : SWATCH_COLORS;
+
+  const heroIsLight = isLight(palette[0]);
+
   const hasDescription = !!post.description?.trim();
+
+  const garmentLabel = post.garmentTypeId
+    ? labelOf(post.garmentTypeId)
+    : '';
 
   return (
     <View className="flex-1 bg-screen">
       <ScrollView
+        ref={scrollRef}
+        {...scrollProps}
         className="flex-1"
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           alignItems: 'center',
-          paddingTop: insets.top + 10,
-          paddingBottom: insets.bottom + 44,
-        }}>
-        <View className="w-full max-w-[560px]">
-          {/* Cabecera de revista */}
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 36 + inset,
+        }}
+      >
+        <View
+          ref={contentRef}
+          className="w-full max-w-[560px]"
+        >
+          {/* Cabecera */}
           <View className="mb-5 flex-row items-center justify-between px-6">
-            <View className="gap-1">
-              <Text className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand">
-                HIBIRIO
-              </Text>
-              <Text className="font-['Lora-Italic'] text-[14px] text-ink-secondary">
-                Estilo, en cada detalle
-              </Text>
-            </View>
-            <View className="h-px w-12 bg-beige" />
+            <Text className="text-[11px] font-semibold tracking-[0.25em] text-brand">
+              HIBIRIO
+            </Text>
+
+            <Ornament />
           </View>
 
-          {/* Imagen protagonista */}
+          {/* Fotografía */}
           <View className="px-4">
             <View
               className="overflow-hidden rounded-hero bg-muted-surface"
-              style={imageShadow}>
+              style={imageShadow}
+            >
+              <Animated.View
+                pointerEvents="none"
+                entering={FadeIn.duration(650)}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: palette[0],
+                }}
+              />
+
               <Pressable
                 onPress={handleDoubleTap}
                 accessibilityRole="image"
                 accessibilityLabel={`Foto de ${post.title}`}
-                accessibilityHint="Toca dos veces para dar me gusta">
+                accessibilityHint="Toca dos veces para dar me gusta"
+              >
                 <Image
                   source={{ uri: post.image }}
-                  style={{ width: '100%', aspectRatio: ratio }}
+                  style={{
+                    width: '100%',
+                    aspectRatio: ratio,
+                  }}
                   resizeMode="contain"
                   accessibilityIgnoresInvertColors
                 />
+
                 <View
                   pointerEvents="none"
-                  className="absolute inset-0 items-center justify-center">
-                  <Animated.View
-                    style={[
-                      {
-                        shadowColor: '#292724',
-                        shadowOffset: { width: 0, height: 5 },
-                        shadowOpacity: 0.28,
-                        shadowRadius: 15,
-                        elevation: 8,
-                      },
-                      heartStyle,
-                    ]}>
-                    <Heart size={92} color="#FFFFFF" fill="#FFFFFF" strokeWidth={1.2} />
+                  className="absolute inset-0 items-center justify-center"
+                >
+                  <Animated.View style={heartStyle}>
+                    <Heart
+                      size={88}
+                      color="#FFFFFF"
+                      fill="#FFFFFF"
+                      strokeWidth={1.2}
+                    />
                   </Animated.View>
                 </View>
               </Pressable>
             </View>
 
-            {/* Los controles están fuera del Pressable de la imagen. */}
             <GlassIconButton
               onPress={goBack}
-              style={{ position: 'absolute', left: 28, top: 14 }}>
+              style={{
+                position: 'absolute',
+                left: 28,
+                top: 14,
+              }}
+            >
               <ArrowLeft size={20} color="#292724" />
             </GlassIconButton>
 
             <GlassIconButton
               onPress={handleToggleSave}
-              style={{ position: 'absolute', right: 28, top: 14 }}>
+              style={{
+                position: 'absolute',
+                right: 28,
+                top: 14,
+              }}
+            >
               <Bookmark
                 size={18}
                 color={saved ? '#A81245' : '#292724'}
@@ -407,54 +531,88 @@ const handleDeleteComment = async () => {
               />
             </GlassIconButton>
 
-            <View className="absolute bottom-4 left-7 rounded-full border border-white/60 bg-screen/90 px-3 py-1.5">
-              <Text className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-secondary">
+            {/* Etiqueta The look */}
+            <View
+              className="absolute bottom-4 left-7 rounded-full border px-3 py-1.5"
+              style={{
+                borderColor: heroIsLight
+                  ? 'rgba(255, 255, 255, 0.6)'
+                  : 'rgba(41, 39, 36, 0.25)',
+                backgroundColor: heroIsLight
+                  ? 'rgba(252, 250, 248, 0.88)'
+                  : 'rgba(41, 39, 36, 0.55)',
+              }}
+            >
+              <Text
+                className="text-[9px] font-semibold uppercase tracking-[0.18em]"
+                style={{
+                  color: heroIsLight ? '#292724' : '#FFFFFF',
+                }}
+              >
                 The look
               </Text>
             </View>
           </View>
 
-          {/* Titular editorial */}
-          <View className="gap-4 px-6 pt-8">
-            <Ornament />
-            <Text className="font-['Lora-Italic'] text-[31px] leading-[40px] text-ink">
+          {/* Título */}
+          <View className="px-6 pt-7">
+            <Text className="font-['Lora-Italic'] text-[30px] leading-[39px] text-ink">
               {post.title}
             </Text>
-            <View className="flex-row items-center gap-2">
-              <View className="h-px w-5 bg-beige" />
-              <Text className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-secondary">
-                Inspiración de estilo
-              </Text>
-            </View>
           </View>
 
-          {/* Autor, seguir y reportar */}
-          <View className="mt-7 flex-row items-center gap-3 px-6">
-            <View className="h-[50px] w-[50px] items-center justify-center rounded-full border border-beige bg-white p-1">
+          {/* Autor */}
+          <View className="mt-6 flex-row items-center px-6">
+            <Pressable
+              disabled={!author?.id}
+              onPress={() => {
+                if (!author?.id) return;
+
+                router.push({
+                  pathname: '/user/[id]',
+                  params: {
+                    id: author.id,
+                  },
+                });
+              }}
+              className="h-11 w-11 items-center justify-center rounded-full border border-beige bg-white p-1 active:opacity-70"
+            >
               {author ? (
                 <Avatar
                   name={author.name}
                   uri={author.avatarUrl}
-                  size={40}
+                  size={34}
                   backgroundColor={colors.primary}
                 />
               ) : (
                 <View className="h-full w-full items-center justify-center rounded-full bg-brand">
-                  <Text className="text-xs font-bold tracking-[0.08em] text-white">
-                    ??
+                  <Text className="text-xs font-bold text-white">
+                    ?
                   </Text>
                 </View>
               )}
-            </View>
+            </Pressable>
+            <Pressable
+              disabled={!author?.id}
+              onPress={() => {
+                if (!author?.id) return;
 
-            <View className="min-w-0 flex-1">
-              <Text className="text-[9px] font-semibold uppercase tracking-[0.17em] text-ink-muted">
-                Publicado por
+                router.push({
+                  pathname: '/user/[id]',
+                  params: {
+                    id: author.id,
+                  },
+                });
+              }}
+              className="ml-3 min-w-0 flex-1 active:opacity-70"
+            >
+              <Text
+                numberOfLines={1}
+                className="text-[13px] font-semibold text-ink"
+              >
+                {author?.name ?? 'Usuario'}
               </Text>
-              <Text numberOfLines={1} className="mt-1 text-[14px] font-semibold text-ink">
-                {author ? author.name : 'Un usuario'}
-              </Text>
-            </View>
+            </Pressable>
 
             {canFollow && <FollowButton userId={post.userId} />}
 
@@ -464,93 +622,205 @@ const handleDeleteComment = async () => {
                 hitSlop={10}
                 accessibilityRole="button"
                 accessibilityLabel="Reportar publicación"
-                className="h-10 w-10 items-center justify-center rounded-full border border-line bg-white active:opacity-60">
-                <Flag size={15} color="#6E6B68" strokeWidth={1.8} />
+                className="ml-2 h-10 w-10 items-center justify-center rounded-full border border-line bg-white active:opacity-60"
+              >
+                <Flag size={16} color="#6E6B68" strokeWidth={1.8} />
               </Pressable>
             )}
           </View>
 
-          <View className="mx-6 mt-7 h-px bg-line" />
-
           {/* Descripción */}
           {hasDescription && (
-            <View className="mx-6 mt-6 rounded-r-2xl border-l-2 border-beige bg-white/60 py-4 pl-4 pr-3">
-              <Text className="mb-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-brand">
-                Descripción de tu atuendo
-              </Text>
-              <Text className="text-[15px] leading-[27px] text-ink">
+            <View className="mx-6 mt-6 border-l-2 border-beige py-1 pl-4">
+              <Text className="text-[14px] leading-[25px] text-ink-secondary">
                 {post.description}
               </Text>
             </View>
           )}
 
-          {/* Interacción con likes */}
-          <View className="mt-7 flex-row items-center justify-between px-6">
-            <View className="gap-1">
-              <Text className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-                Comunidad hibirio 
-              </Text>
-              <Text className="font-['Lora-Italic'] text-[17px] text-ink">
-                Un atuendo que inspira.
-              </Text>
-            </View>
+          {/* Etiquetas */}
+          {(!!garmentLabel || styleNames.length > 0) && (
+            <View className="mx-6 mt-6 flex-row flex-wrap gap-2">
+              {!!garmentLabel && (
+                <View className="rounded-full bg-brand px-3 py-2">
+                  <Text className="text-[11px] font-medium text-white">
+                    {garmentLabel}
+                  </Text>
+                </View>
+              )}
 
+              {styleNames.map((style, index) => (
+                <View
+                  key={`${style}-${index}`}
+                  className="rounded-full border border-beige bg-white px-3 py-2"
+                >
+                  <Text className="text-[11px] font-medium text-ink-secondary">
+                    {style}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Interacciones */}
+          <View className="mx-6 mt-8 flex-row gap-3">
+            {/* Me gusta */}
             <Pressable
               onPress={handleLikePress}
-              hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={`Me gusta, ${formatLikeCount(likesCount)}`}
               accessibilityState={{ selected: liked }}
-              className={`min-h-12 flex-row items-center gap-2.5 rounded-full border px-4 active:opacity-80 ${
+              className={`min-h-[76px] flex-1 flex-row items-center rounded-2xl border px-4 ${
                 liked
-                  ? 'border-brand/25 bg-brand/10'
+                  ? 'border-brand/30 bg-brand/5'
                   : 'border-line bg-white'
-              }`}>
-              <Animated.View style={likeIconStyle}>
-                <Heart
-                  size={20}
-                  color="#A81245"
-                  fill={liked ? '#A81245' : 'none'}
-                  strokeWidth={liked ? 2.5 : 1.8}
-                />
-              </Animated.View>
-              <Text className="text-[14px] font-semibold text-ink">
-                {formatLikeCount(likesCount)}
-              </Text>
+              }`}
+            >
+              <View
+                className={`h-11 w-11 items-center justify-center rounded-full ${
+                  liked ? 'bg-brand/10' : 'bg-screen'
+                }`}
+              >
+                <Animated.View style={likeIconStyle}>
+                  <Heart
+                    size={21}
+                    color="#A81245"
+                    fill={liked ? '#A81245' : 'none'}
+                    strokeWidth={liked ? 2.5 : 1.8}
+                  />
+                </Animated.View>
+              </View>
+
+              <View className="ml-3 flex-1">
+                <Text className="text-[11px] text-ink-muted">
+                  Me gusta
+                </Text>
+
+                <Text className="mt-0.5 text-[17px] font-semibold text-ink">
+                  {formatLikeCount(likesCount)}
+                </Text>
+              </View>
             </Pressable>
-          </View>    
+
+            {/* Comentarios */}
+            <Pressable
+              onPress={scrollToComments}
+              accessibilityRole="button"
+              accessibilityLabel={`${comments.length} comentarios`}
+              className="min-h-[76px] flex-1 flex-row items-center rounded-2xl border border-line bg-white px-4"
+            >
+              <View className="h-11 w-11 items-center justify-center rounded-full bg-screen">
+                <MessageCircle
+                  size={20}
+                  color="#6E6B68"
+                  strokeWidth={1.8}
+                />
+              </View>
+
+              <View className="ml-3 flex-1">
+                <Text className="text-[11px] text-ink-muted">
+                  Comentarios
+                </Text>
+
+                <Text className="mt-0.5 text-[17px] font-semibold text-ink">
+                  {comments.length}
+                </Text>
+              </View>
+            </Pressable>
+          </View>
+
+          {/* Paleta de colores */}
+          <View className="mx-6 mt-9">
+            <View className="mb-4 flex-row items-center justify-between">
+              <Text className="font-['Lora-Italic'] text-[21px] text-ink">
+                Colores dominantes
+              </Text>
+
+              <Text className="text-[10px] font-medium uppercase tracking-[0.15em] text-ink-muted">
+                Paleta
+              </Text>
+            </View>
+
+            <View
+              accessible
+              accessibilityLabel={`Paleta de colores del look: ${palette.join(', ')}`}
+              className="mt-5 flex-row items-center gap-4"
+            >
+              {palette.map((color, index) => (
+                <View
+                  key={`${color}-${index}`}
+                  className="items-center gap-2"
+                >
+                  <View
+                    className="h-[46px] w-[46px] rounded-full border-[3px] border-white"
+                    style={{
+                      backgroundColor: color,
+                      shadowColor: '#292724',
+                      shadowOffset: {
+                        width: 0,
+                        height: 2,
+                      },
+                      shadowOpacity: 0.12,
+                      shadowRadius: 4,
+                      elevation: 2,
+                    }}
+                  />
+
+                  <Text className="text-[10px] font-medium text-ink-muted">
+                    {color.toUpperCase()}
+                  </Text>
+                </View>
+              ))}
+
+              <View className="ml-1 flex-1">
+                <Text className="text-[12px] leading-5 text-ink-secondary">
+                  Los tres tonos dominantes de esta publicación.
+                </Text>
+              </View>
+            </View>
+          </View>
 
           {/* Comentarios */}
-          <View className="mt-9 px-6">
-            <View className="flex-row items-center justify-between">
-              <View className="gap-1">
-                <Text className="text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-secondary">
-                  Comunidad
-                </Text>
-                <Text className="font-['Lora-Italic'] text-[21px] text-ink">
-                  Comentarios ({comments.length})
+          <View
+            ref={commentSectionRef}
+            className="mx-6 mt-10"
+          >
+            <View className="mb-5 flex-row items-center justify-between">
+              <Text className="font-['Lora-Italic'] text-[22px] text-ink">
+                Comentarios
+              </Text>
+
+              <View className="rounded-full bg-brand/10 px-3 py-1.5">
+                <Text className="text-[11px] font-semibold text-brand">
+                  {comments.length}
                 </Text>
               </View>
             </View>
 
-            {/* Campo para escribir */}
-            <View className="mt-5 flex-row items-center gap-2 rounded-2xl border border-line bg-white px-3 py-2">
+            {/* Nuevo comentario */}
+            <View className="flex-row items-center gap-2 rounded-2xl border border-line bg-white px-3 py-2">
               <TextInput
+                ref={commentInputRef}
                 value={commentText}
                 onChangeText={setCommentText}
-                placeholder="Escribe un comentario..."
+                onFocus={scrollToComments}
+                placeholder="Escribe algo..."
                 placeholderTextColor="#99938E"
                 multiline
                 maxLength={500}
                 editable={!sending}
-                className="min-h-10 flex-1 py-2 text-[13px] text-ink"
+                textAlignVertical="top"
+                className="min-h-10 max-h-[120px] flex-1 py-2 text-[13px] text-ink"
               />
 
               <Pressable
                 disabled={!commentText.trim() || sending}
                 onPress={async () => {
                   const success = await createComment(commentText);
-                  if (success) setCommentText('');
+
+                  if (success) {
+                    setCommentText('');
+                  }
                 }}
                 className={`rounded-full px-4 py-2 ${
                   commentText.trim() && !sending
@@ -559,7 +829,7 @@ const handleDeleteComment = async () => {
                 }`}
               >
                 <Text className="text-[12px] font-semibold text-white">
-                  {sending ? '...' : 'Publicar'}
+                  {sending ? '...' : 'Enviar'}
                 </Text>
               </Pressable>
             </View>
@@ -573,18 +843,20 @@ const handleDeleteComment = async () => {
                   {commentsError}
                 </Text>
               ) : comments.length === 0 ? (
-                <Text className="py-3 text-center text-[13px] text-ink-secondary">
-                  Todavía no hay comentarios. ¡Sé la primera en comentar!
+                <Text className="py-5 text-center font-['Lora-Italic'] text-[16px] text-ink-secondary">
+                  Sin comentarios todavía.
                 </Text>
               ) : (
-                comments.map((comment) => {
+                sortedComments.map((comment) => {
                   const isMyComment = comment.userId === me?.id;
                   const isEditing = editingCommentId === comment.id;
+                  const isMenuOpen = menuCommentId === comment.id;
 
                   return (
                     <View
                       key={comment.id}
-                      className="rounded-xl bg-white/70 p-4"
+                      className="relative rounded-xl border border-line/70 bg-white p-4"
+                      style={isMenuOpen ? { zIndex: 10 } : undefined}
                     >
                       {isEditing ? (
                         <>
@@ -608,7 +880,7 @@ const handleDeleteComment = async () => {
                               disabled={savingEdit}
                               className="rounded-full border border-line px-4 py-2"
                             >
-                              <Text className="text-[12px] font-semibold text-ink-secondary">
+                              <Text className="text-[12px] text-ink-secondary">
                                 Cancelar
                               </Text>
                             </Pressable>
@@ -623,42 +895,94 @@ const handleDeleteComment = async () => {
                               }`}
                             >
                               <Text className="text-[12px] font-semibold text-white">
-                                {savingEdit ? 'Guardando...' : 'Guardar'}
+                                {savingEdit ? '...' : 'Guardar'}
                               </Text>
                             </Pressable>
                           </View>
                         </>
                       ) : (
                         <>
-                          <Text className="mb-1 text-[13px] font-semibold text-ink">
-                            {comment.user_name ?? 'Usuario'}
-                          </Text>
+                          <View className="flex-row items-start gap-3">
+                            <Pressable
+                              disabled={isMyComment || !comment.userId}
+                              onPress={() =>
+                                router.push({
+                                  pathname: '/user/[id]',
+                                  params: { id: comment.userId },
+                                })
+                              }
+                              className="active:opacity-70"
+                            >
+                              <Avatar
+                                name={comment.userName ?? 'Usuario'}
+                                uri={comment.avatarUrl}
+                                size={30}
+                                backgroundColor={colors.primary}
+                              />
+                            </Pressable>
 
-                          <Text className="text-[13px] leading-6 text-ink-secondary">
-                            {comment.content}
-                          </Text>
+                            <View className="min-w-0 flex-1 pr-5">
+                              <Pressable
+                                disabled={isMyComment || !comment.userId}
+                                onPress={() =>
+                                  router.push({
+                                    pathname: '/user/[id]',
+                                    params: { id: comment.userId },
+                                  })
+                                }
+                                className="active:opacity-70"
+                              >
+                                <Text className="mb-1 text-[13px] font-semibold text-ink">
+                                  {comment.userName ?? 'Usuario'}
+                                  {isMyComment ? ' · Tú' : ''}
+                                </Text>
+                              </Pressable>
+
+                              <Text className="text-[13px] leading-6 text-ink-secondary">
+                                {comment.content}
+                              </Text>
+                            </View>
+                          </View>
 
                           {isMyComment && (
-                            <View className="mt-3 flex-row justify-end gap-4">
+                            <Pressable
+                              onPress={() =>
+                                setMenuCommentId(
+                                  isMenuOpen ? null : comment.id,
+                                )
+                              }
+                              hitSlop={8}
+                              accessibilityRole="button"
+                              accessibilityLabel="Opciones de comentario"
+                              className="absolute right-2 top-2 h-8 w-8 items-center justify-center rounded-full"
+                            >
+                              <MoreVertical size={15} color="#6E6B68" />
+                            </Pressable>
+                          )}
+
+                          {isMyComment && isMenuOpen && (
+                            <View className="absolute right-2 top-10 z-20 w-32 overflow-hidden rounded-xl border border-line bg-white shadow-lg">
                               <Pressable
                                 onPress={() => {
                                   setEditingCommentId(comment.id);
                                   setEditingText(comment.content);
+                                  setMenuCommentId(null);
                                 }}
-                                accessibilityRole="button"
-                                className="active:opacity-60"
+                                className="px-4 py-3"
                               >
-                                <Text className="text-[12px] font-semibold text-brand">
+                                <Text className="text-sm text-ink">
                                   Editar
                                 </Text>
                               </Pressable>
 
                               <Pressable
-                                onPress={() => setDeletingCommentId(comment.id)}
-                                accessibilityRole="button"
-                                className="active:opacity-60"
+                                onPress={() => {
+                                  setDeletingCommentId(comment.id);
+                                  setMenuCommentId(null);
+                                }}
+                                className="border-t border-line px-4 py-3"
                               >
-                                <Text className="text-[12px] font-semibold text-red-500">
+                                <Text className="text-sm text-red-600">
                                   Eliminar
                                 </Text>
                               </Pressable>
@@ -673,75 +997,18 @@ const handleDeleteComment = async () => {
             </View>
           </View>
 
-          {/* Paleta editorial */}
-          <View className="mt-9 px-6">
-            <View className="flex-row items-center gap-3">
-              <View className="gap-1">
-                <Text className="text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-secondary">
-                  Detalles de estilo
-                </Text>
-                <Text className="font-['Lora-Italic'] text-[21px] text-ink">
-                  Colores del look
-                </Text>
-              </View>
-              <View className="h-px flex-1 bg-line" />
-            </View>
-
-            <View
-              accessible
-              accessibilityLabel="Paleta de colores del look"
-              className="mt-5 flex-row items-center gap-4">
-              {SWATCH_COLORS.map((color, index) => (
-                <View key={color} className="items-center gap-2">
-                  <View
-                    className="h-[46px] w-[46px] rounded-full border-[3px] border-white"
-                    style={[
-                      { backgroundColor: color },
-                      {
-                        shadowColor: '#292724',
-                        shadowOffset: { width: 0, height: 3 },
-                        shadowOpacity: 0.12,
-                        shadowRadius: 6,
-                        elevation: 2,
-                      },
-                    ]}
-                  />
-                  <View
-                    className={`h-1 w-1 rounded-full ${
-                      index === 1 ? 'bg-brand' : 'bg-beige'
-                    }`}
-                  />
-                </View>
-              ))}
-              <View className="ml-1 flex-1">
-                <Text className="text-[12px] leading-5 text-ink-secondary">
-                  Una paleta cálida y natural para completar la inspiración.
-                </Text>
-              </View>
-            </View>
-            {post.garmentTypeId && (
-              <View className="gap-1 pt-2">
-                <Text className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                  Tipo de prenda
-                </Text>
-                <Text className="text-sm font-semibold text-ink">
-                  {labelOf(post.garmentTypeId)}
-                </Text>
-              </View>
-            )}
-          </View>
-
-          <View className="mx-6 mt-9 h-px bg-line" />
-          <View className="items-center px-6 pt-6">
+          {/* Pie */}
+          <View className="mx-6 mt-10 items-center">
             <Ornament />
-            <Text className="mt-3 font-['Lora-Italic'] text-[14px] text-ink-secondary">
-              Encuentra tu manera de florecer como tu propia flor.
+
+            <Text className="mt-3 text-[10px] font-semibold tracking-[0.25em] text-brand">
+              HIBIRIO
             </Text>
           </View>
         </View>
       </ScrollView>
 
-      {/* Confirmación breve de guardado o error */}
+      {/* Avisos */}
       {notice && (
         <Animated.View
           entering={FadeInDown.duration(220)}
@@ -753,7 +1020,8 @@ const handleDeleteComment = async () => {
             right: 20,
             bottom: insets.bottom + 18,
             alignItems: 'center',
-          }}>
+          }}
+        >
           <GlassSurface
             intensity={30}
             tintColor={glass.toast}
@@ -762,7 +1030,8 @@ const handleDeleteComment = async () => {
               paddingHorizontal: 18,
               paddingVertical: 12,
               maxWidth: '100%',
-            }}>
+            }}
+          >
             <Text className="text-center text-[13px] font-semibold text-white">
               {notice}
             </Text>
@@ -770,19 +1039,23 @@ const handleDeleteComment = async () => {
         </Animated.View>
       )}
 
+      {/* Reportar publicación */}
       <ReportModal
         visible={reportVisible}
         targetType="POST"
         targetId={post.id}
         onClose={closeReport}
       />
-    
+
+      {/* Eliminar comentario */}
       <Modal
         visible={!!deletingCommentId}
         transparent
         animationType="fade"
         onRequestClose={() => {
-          if (!deleting) setDeletingCommentId(null);
+          if (!deleting) {
+            setDeletingCommentId(null);
+          }
         }}
       >
         <View className="flex-1 items-center justify-center bg-black/40 px-7">
@@ -792,7 +1065,7 @@ const handleDeleteComment = async () => {
             </Text>
 
             <Text className="mt-3 text-[13px] leading-6 text-ink-secondary">
-              Esta acción no se puede deshacer. ¿Estás seguro de que deseas eliminar este comentario?
+              Esta acción no se puede deshacer.
             </Text>
 
             <View className="mt-6 flex-row justify-end gap-3">
@@ -819,7 +1092,6 @@ const handleDeleteComment = async () => {
           </View>
         </View>
       </Modal>
-
     </View>
   );
 }

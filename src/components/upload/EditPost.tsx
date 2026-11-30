@@ -18,6 +18,28 @@ const imageShadow = {
   elevation: 6,
 };
 
+function SectionTitle({
+  children,
+  description,
+}: {
+  children: string;
+  description?: string;
+}) {
+  return (
+    <View className="mb-4">
+      <Text className="font-['Lora-Italic'] text-[22px] text-ink">
+        {children}
+      </Text>
+
+      {!!description && (
+        <Text className="mt-1 text-[12px] text-ink-muted">
+          {description}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 export default function EditPost() {
   const insets = useSafeAreaInsets();
   const {
@@ -85,8 +107,8 @@ export default function EditPost() {
           Editar publicación
         </Text>
 
-        {/* Formulario agrupado en una sola tarjeta */}
-        <View className="px-6 pt-4">
+        {/* Formulario: datos en una tarjeta y el tipo de prenda en su propia sección */}
+        <View className="gap-6 px-6 pt-4">
           <View className="gap-4 rounded-card bg-white p-5" style={cardShadow}>
             <Field
               control={control}
@@ -126,8 +148,20 @@ export default function EditPost() {
               onToggle={toggleCategory}
               error={categoryError}
             />
+          </View>
 
-            <GarmentPicker value={garmentTypeId} onChange={selectGarment} error={garmentError} />
+          <View>
+            <SectionTitle description="Selecciona el tipo de prenda principal.">
+              Tipo de prenda
+            </SectionTitle>
+
+            <View className="rounded-card border border-line bg-white p-4">
+              <GarmentPicker
+                value={garmentTypeId}
+                onChange={selectGarment}
+                error={garmentError}
+              />
+            </View>
           </View>
         </View>
 

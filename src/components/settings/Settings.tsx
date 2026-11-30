@@ -164,7 +164,9 @@ export default function Settings() {
     savingPassword,
     passwordMessage,
     pushEnabled,
-    setPushEnabled,
+    togglePush,
+    savingPush,
+    pushMessage,
     emailEnabled,
     setEmailEnabled,
     deleting,
@@ -250,26 +252,13 @@ export default function Settings() {
 
             {/* Encabezado editorial */}
             <View className="mb-6 mt-5">
-              <Text className="mb-2 text-[10px] font-bold uppercase tracking-[3px] text-brand">
-                TU ESPACIO PERSONAL
-              </Text>
-
-              <Text className="font-['Lora-Italic'] text-[32px] leading-[40px] text-ink">
-                Un lugar solo tuyo.
-              </Text>
 
               <Text className="mt-2 max-w-[320px] text-sm leading-6 text-ink-secondary">
                 Cuida tu cuenta, ajusta tus preferencias y vuelve a descubrir
                 los looks que te inspiran.
               </Text>
 
-              <View className="mt-5 h-px w-full bg-line" />
-
               <View className="mt-3 flex-row items-center gap-2">
-                <View className="h-1.5 w-1.5 rounded-full bg-brand" />
-                <Text className="text-[10px] font-medium uppercase tracking-[1.5px] text-ink-muted">
-                  HIBIRIO - TU BIENESTAR
-                </Text>
               </View>
             </View>
 
@@ -451,8 +440,18 @@ export default function Settings() {
                       label="Notificaciones push"
                       description="Avisos y novedades en tu dispositivo."
                       value={pushEnabled}
-                      onChange={setPushEnabled}
+                      onChange={togglePush}
                     />
+
+                    {pushMessage ? (
+                      <View className="mt-3">
+                        <ResultBanner message={pushMessage} />
+                      </View>
+                    ) : null}
+
+                    {savingPush ? (
+                      <Text className="mt-2 text-xs text-ink-muted">Actualizando avisos…</Text>
+                    ) : null}
 
                     <View className="my-3 h-px bg-line" />
 
@@ -517,10 +516,6 @@ export default function Settings() {
               <View className="gap-4 pb-4">
                 <View className="gap-2">
                   <SectionLabel text="TU ARCHIVO PERSONAL" />
-
-                  <Text className="font-['Lora-Italic'] text-[27px] leading-9 text-ink">
-                    Looks que te inspiran.
-                  </Text>
 
                   <Text className="text-sm leading-6 text-ink-secondary">
                     Una colección de publicaciones a las que les has dado me gusta.

@@ -33,7 +33,7 @@ export default function GarmentFilter({
               accessibilityRole="radio"
               accessibilityState={{ selected }}
               accessibilityLabel={type.name}
-              className={`h-12 flex-1 items-center justify-center rounded-full border px-3 ${
+              className={`items-center justify-center rounded-full border px-3 py-2 ${
                 selected ? 'border-brand bg-brand/10' : 'border-line bg-white'
               }`}>
               <Text
@@ -59,6 +59,7 @@ export default function GarmentFilter({
               data={pieces}
               keyExtractor={(post) => post.id}
               showsHorizontalScrollIndicator={false}
+              nestedScrollEnabled={true}
               contentContainerStyle={{ gap: 10 }}
               renderItem={({ item }) => {
                 const selected = item.id === selectedPostId;

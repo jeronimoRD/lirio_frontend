@@ -22,11 +22,13 @@ export default function FeedCard({ post, swatchColor, showMenu, onEdit, onDelete
   const { labelOf } = useGarmentTypes();
   const garmentType = labelOf(post.garmentTypeId);
   const image = cloudinaryImageUrl(post.image, 600);
+  const accent = swatchColor ?? post.colorPalette[0];
 
   return (
     <PressableCard
       onPress={() => router.push(`/${post.id}`)}
-      className="overflow-hidden rounded-[14px]">
+      className="overflow-hidden rounded-[14px]"
+      style={{ borderWidth: 2, borderColor: accent }}>
       <Image source={{ uri: image }} className="h-[200px] w-full" resizeMode="cover" />
 
       {!!garmentType && (

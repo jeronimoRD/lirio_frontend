@@ -76,7 +76,7 @@ export default function AdminMore({ onClose = () => {} }: { onClose?: () => void
           <OptionCard
             icon={<Shirt size={20} color={adminColors.ink} />}
             title="Tipos de prenda"
-            subtitle="Gestionar Camiseta, Pantalón, Abrigo..."
+            subtitle="Gestionar Camiseta, , Abrigo..."
             onPress={() => {
               onClose();
               router.push('/(admin)/garment-types');

@@ -103,3 +103,13 @@ export async function updateOutfit(id: string, input: OutfitInput): Promise<Outf
 
   return toOutfit(data.outfit);
 }
+
+export async function getPublicOutfitsByUser(
+  userId: string,
+): Promise<Outfit[]> {
+  const data = await request<OutfitResponse[]>(
+    `/outfits/user/${userId}/public`,
+  );
+
+  return data.map(toOutfit);
+}
